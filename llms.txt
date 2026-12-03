@@ -2,6 +2,8 @@
 
 > Wildbloom is a local-first production-candidate browser application, not a library or SDK, that makes one file available through Nostr (signed discovery), Blossom (content-addressed HTTP storage) and optional BitTorrent/WebTorrent peer delivery. No private key ever enters it: signatures come from an injected NIP-07 signer or an exact copy, sign and paste handoff to an external signer. Content, filename and MIME type are encrypted in the browser by default, so Blossom stores only an encrypted envelope and the recovery key never leaves page memory. Nothing touches the network on page load. Files up to 256 MiB. It supplies no Blossom server, relay, tracker or network defaults; bring your own. It is not a general-availability release.
 
+Needs: A modern browser; Node.js 24 to build. The internet, a Blossom storage server and Nostr relays you choose, and a Nostr key via an extension or external signer. Lightning only for optional paid storage.
+
 ## ForgeSworn ecosystem
 
 - [ForgeSworn library guide](https://forgesworn.dev/llms.txt): Find related libraries, tools and integration guides by task and runtime.
