@@ -2,6 +2,8 @@
 
 **Files that outlive their host.**
 
+**Needs:** A modern browser; Node.js 24 to build. The internet, a Blossom storage server and Nostr relays you choose, and a Nostr key via an extension or external signer. Lightning only for optional paid storage.
+
 Wildbloom is a local-first browser application that makes one file available
 through three existing protocols:
 
