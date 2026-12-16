@@ -13,14 +13,14 @@ const EXPECTED_NPM_MAJOR = 11;
 const EXPECTED_NODE_VERSION = "24.19.0";
 const EXPECTED_INSTALL_COMMAND = "npm ci --ignore-scripts";
 const EXPECTED_WORKFLOW_INSTALLS = 15;
-const EXPECTED_WRANGLER_VERSION = "4.151.3";
+const EXPECTED_WRANGLER_VERSION = "4.173.1";
 const REVIEWED_WORKFLOW_ACTIONS = Object.freeze({
   "actions/checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
-  "actions/download-artifact": "3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
+  "actions/download-artifact": "9000827ccba6bdab643e8b6fd33ac0654aef8333",
   "actions/configure-pages": "45bfe0192ca1faeb007ade9deae92b16b8254a0d",
-  "actions/deploy-pages": "cd2ce8fcbc39b97be8ca5fce6e763baed58fa128",
-  "actions/setup-node": "820762786026740c76f36085b0efc47a31fe5020",
-  "actions/upload-artifact": "043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
+  "actions/deploy-pages": "368f82528645a54fb793d4d04e342629a3f51346",
+  "actions/setup-node": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+  "actions/upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
   "actions/upload-pages-artifact": "fc324d3547104276b827a68afc52ff2a11cc49c9",
 });
 
