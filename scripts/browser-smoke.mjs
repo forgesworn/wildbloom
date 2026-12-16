@@ -301,9 +301,10 @@ async function within(promise, milliseconds, message) {
   }
 }
 
-async function assertAccessible(page, state) {
+async function assertAccessible(page, state, { disableRules = [] } = {}) {
   const result = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .disableRules(disableRules)
     .analyze();
   if (result.violations.length === 0) return;
   const summary = result.violations.map((violation) => {
@@ -446,6 +447,32 @@ async function assertKeyboardEntry(page, browserName) {
   if (!visibleFocus) throw new Error("Keyboard focus on the signer action was not visibly indicated.");
 }
 
+async function assertForcedSystemColours(page) {
+  const { checked, offenders } = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    probe.style.forcedColorAdjust = "none";
+    document.body.append(probe);
+    const systemColours = new Set([
+      "Canvas", "CanvasText", "LinkText", "VisitedText", "ActiveText", "ButtonFace", "ButtonText", "ButtonBorder",
+      "Field", "FieldText", "GrayText", "Highlight", "HighlightText", "Mark", "MarkText", "SelectedItem",
+      "SelectedItemText", "AccentColor", "AccentColorText",
+    ].map((keyword) => {
+      probe.style.color = keyword;
+      return getComputedStyle(probe).color;
+    }));
+    probe.remove();
+    const texts = [...document.querySelectorAll("body *")].filter((element) => element.checkVisibility()
+      && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim()));
+    return {
+      checked: texts.length,
+      offenders: texts.filter((element) => !systemColours.has(getComputedStyle(element).color))
+        .map((element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""} ${getComputedStyle(element).color}`),
+    };
+  });
+  if (checked < 20) throw new Error(`Forced-colours check saw only ${checked} text elements.`);
+  if (offenders.length) throw new Error(`Forced colours left ${offenders.length} text elements outside the system palette: ${offenders.slice(0, 8).join(", ")}`);
+}
+
 async function assertAdaptivePresentation(page, browserName) {
   const originalViewport = page.viewportSize();
   const disclosures = await page.locator("#client details").evaluateAll((items) => items.map((item) => item.open));
@@ -471,7 +498,12 @@ async function assertAdaptivePresentation(page, browserName) {
         return style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) >= 2;
       });
       if (!focusVisible) throw new Error("Forced-colours mode removed the visible keyboard focus indicator.");
-      await assertAccessible(page, "Forced-colours production page");
+      // axe measures text by -webkit-text-fill-color, which forced colours do not
+      // change, so from Chrome 159 color-contrast compares the page's own palette
+      // against the forced Canvas while the browser paints system colours
+      // (dequelabs/axe-core#3978). Check what forced colours promise instead.
+      await assertAccessible(page, "Forced-colours production page", { disableRules: ["color-contrast"] });
+      await assertForcedSystemColours(page);
     }
   } finally {
     await page.locator("#client details").evaluateAll((items, states) => items.forEach((item, index) => { item.open = states[index]; }), disclosures);
