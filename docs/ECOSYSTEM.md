@@ -32,8 +32,8 @@ flowchart LR
 
 Three ForgeSworn packages do specific work here:
 
-- `402-announce` 2.3.0: validates kind 31402 events against the storage-service schema, picks the latest valid event per service key and listing, and checks the endpoint binding (`src/core/storage-discovery.ts`). The relay query and the `/services/v1` request are Wildbloom's own.
-- `farrier-kit` 1.1.3: `farrier-kit/bolt11` decodes a Lightning invoice's amount, network, timestamp and expiry so the page can compare them with the quote (`src/core/checkout.ts`). Signature validation is the node's job and the wallet checks the request itself.
+- `402-announce` 2.3.1: validates kind 31402 events against the storage-service schema, picks the latest valid event per service key and listing, and checks the endpoint binding (`src/core/storage-discovery.ts`). The relay query and the `/services/v1` request are Wildbloom's own.
+- `farrier-kit` 1.1.4: `farrier-kit/bolt11` decodes a Lightning invoice's amount, network, timestamp and expiry so the page can compare them with the quote (`src/core/checkout.ts`). Signature validation is the node's job and the wallet checks the request itself.
 - `@forgesworn/foregather-kit` 0.6.0: the pairing flow, pairing-link parsing and live relay client in `src/get/main.ts` and `src/send/main.ts`.
 
 ## What this repo leaves to others
@@ -52,4 +52,4 @@ Three ForgeSworn packages do specific work here:
 - A completed physical-device packet-evidence run for cross-device peer delivery (README, "Current status").
 - Browser use of BUD-04 mirroring. Wildbloom Node performs it; the app does not.
 
-Checked against wildbloom ee21ed5, wildbloom-node eb482b6, 402-announce 2.3.0, farrier-kit 1.1.3 and foregather-kit 0.6.0 on 6 November 2026.
+Checked against wildbloom ee21ed5, wildbloom-node eb482b6, 402-announce 2.3.0, farrier-kit 1.1.3 and foregather-kit 0.6.0 on 6 November 2026. Package versions updated on 16 December 2026 to 402-announce 2.3.1 and farrier-kit 1.1.4; the storage parser and `farrier-kit/bolt11` code that this page describes are byte-identical in both.
