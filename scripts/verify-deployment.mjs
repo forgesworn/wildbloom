@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -237,6 +237,18 @@ export async function verifyDeployment(originInput, evidence, options = {}) {
       label: `Deployment asset HEAD ${file.path}`,
     });
   }
+
+  // A path under /assets/ that this release does not contain gets the
+  // index.html fallback. It must not be cacheable, or an edge that asked for a
+  // new chunk before it arrived keeps serving HTML in its place for a year.
+  const missingAsset = `${origin}/assets/release-probe-${randomBytes(8).toString("hex")}.js`;
+  const missing = await fetch(missingAsset, {
+    method: "HEAD",
+    headers: { "Cache-Control": "no-cache" },
+    redirect: "error",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  expect(missing.headers.get("Cache-Control") === "no-store", "A path outside the release under /assets/ is cacheable.");
 
   return {
     format: "wildbloom-deployment-verification-v2",

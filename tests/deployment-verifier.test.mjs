@@ -82,6 +82,7 @@ function stubExactEdge({
   headContentLength,
   indexGetContentLength,
   javascriptContentType = "application/javascript",
+  missingAssetCacheControl = "no-store",
   omitIndexGetContentLength = false,
 } = {}) {
   vi.stubGlobal("fetch", async (input, init = {}) => {
@@ -98,6 +99,10 @@ function stubExactEdge({
       body = "app";
       cacheControl = "public, max-age=31536000, immutable";
       contentType = javascriptContentType;
+    } else if (url.includes("/assets/release-probe-")) {
+      body = "index";
+      cacheControl = missingAssetCacheControl;
+      contentType = "text/html; charset=utf-8";
     } else if (url.endsWith("/get")) {
       body = "get";
       cacheControl = "no-store";
@@ -286,6 +291,13 @@ describe("deployed security-header validation", () => {
     await expect(verifyDeployment("https://wildbloom.example", releaseEvidence())).resolves.toMatchObject({
       origin: "https://wildbloom.example",
     });
+  });
+
+  it("rejects an edge that lets a path outside the release under /assets/ be cached", async () => {
+    stubExactEdge({ missingAssetCacheControl: "public, max-age=31536000, immutable" });
+    await expect(verifyDeployment("https://wildbloom.example", releaseEvidence())).rejects.toThrow(
+      "A path outside the release under /assets/ is cacheable.",
+    );
   });
 
   it("still rejects a false GET Content-Length when one is supplied", async () => {

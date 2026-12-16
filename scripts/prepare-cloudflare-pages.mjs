@@ -7,10 +7,10 @@ import {
   SEND_CONTENT_SECURITY_POLICY,
   SEND_PERMISSIONS_POLICY,
 } from "./http-security.mjs";
-import { loadProductionBuild } from "./production-build.mjs";
+import { isProductionAssetPath, loadProductionBuild } from "./production-build.mjs";
 
 const root = resolve(process.cwd(), "dist");
-loadProductionBuild(root);
+const build = loadProductionBuild(root);
 
 const securityHeaders = [
   `  Content-Security-Policy: ${CONTENT_SECURITY_POLICY}`,
@@ -56,8 +56,15 @@ const headers = [
   "/healthz",
   "  Cache-Control: no-store",
   "  Content-Type: application/json; charset=utf-8",
+  // Only the files this build contains are immutable. Any other path under
+  // /assets/ gets Pages' index.html fallback; cached for a year, it would
+  // leave an edge that asked for a new chunk before it arrived serving HTML
+  // in its place. Rules merge, so each file detaches the default first.
   "/assets/*",
-  "  Cache-Control: public, max-age=31536000, immutable",
+  "  Cache-Control: no-store",
+  ...build
+    .filter(({ path }) => isProductionAssetPath(path))
+    .flatMap(({ path }) => [`/${path}`, "  ! Cache-Control", "  Cache-Control: public, max-age=31536000, immutable"]),
   "",
 ].join("\n");
 
