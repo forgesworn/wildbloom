@@ -1,5 +1,11 @@
 # Private folder snapshots
 
+**Use disposable data only.** A 5 GiB storage test exhausted a 16 GB Mac.
+The native reader now avoids retained Node Blob streams. The storage
+test also requires an external memory limit. Ordinary CLI commands have
+no such limit. See the [measurements and incident record](PRODUCT-DELIVERY.md#large-file-evidence)
+before choosing an input size.
+
 This is a local operator trial for disposable files. Keep your independent
 backup. Use the Node.js CLI in this checkout with the pinned Node version,
 installed dependencies and a private working directory outside Git. The
@@ -151,6 +157,40 @@ both versions. There is no remote garbage collection or unattended repair.
   underscore or hyphen. Remaining characters may also include spaces
   and dots except at the end. Case collisions, reserved device names
   and aliases are rejected. This is a restricted subset for the trial.
+
+## Running the storage test
+
+Run this on the M4 in a fresh, disposable Linux container. Use an
+isolated checkout and a reviewed Linux `wildbloomd` for the same CPU.
+Install the locked dependencies with `npm ci --ignore-scripts` and
+compile with `node_modules/.bin/tsc -p tsconfig.native.json` inside a
+limited build container. The command below uses that compiled copy.
+Keep the live checkout, real stores and personal data out of the mounts.
+
+Allow six times the source size plus 4 GiB free **on both the host and
+the container filesystem**. A virtual disk may report more free space
+than the host has. For 5 GiB this means at least 34 GiB free. Leave
+headroom for other jobs. Keep the temporary data on disposable disk.
+
+```sh
+docker run --rm --init --network=none --user=node \
+  --memory=1g --memory-swap=1g --cpus=2 --pids-limit=128 \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  -v "$COMPILED_CHECKOUT:/app:ro" -v "$LINUX_DAEMON:/wildbloomd:ro" \
+  -w /app -e WILDBLOOM_NODE_BIN=/wildbloomd -e TOKIO_WORKER_THREADS=1 \
+  -e WILDBLOOM_SNAPSHOT_MIB=33 node:24.19.0-trixie \
+  timeout --kill-after=6s 25m node scripts/pool-acceptance.mjs --snapshot
+```
+
+Begin with 1 or 33 MiB. Increase to 256, 1024 and 5120 MiB one at a
+time, checking restored digests, memory and free space between runs.
+Stop on failure. The npm entry checks the budget before compilation.
+The direct entry checks again before starting the four storage processes.
+Both require a private Linux cgroup v2 with a memory limit of at most
+1 GiB and swap disabled. A JavaScript heap limit alone misses native
+buffer storage and child processes. The kernel limit applies even if
+the client stalls. Removing the container discards the fixtures even
+when the client cannot run its cleanup handler.
 
 ## Git checkout verification
 

@@ -222,10 +222,14 @@ Keep each advertised limit until that path passes its own tests.
   and legacy reads. Version format changes with independent vectors.
   Check the limits of every reader, receipt, node and repair tool before
   creating a backup. Tell the owner which tools can restore it.
+- [x] [Compare 256 MiB, 1 GiB and 5 GiB](PRODUCT-DELIVERY.md#bounded-storage-and-recovery)
+  using the same native 2-of-4 layout under a 1 GiB limit on Linux arm64.
+  Restore the exact digest after two node stops. Peak client RSS was
+  590, 580 and 615 MiB respectively. No upload bytes were retried.
 - [ ] Agree memory, temporary space and concurrency budgets per target
-  before testing. Compare 256 MiB, 1 GiB and 5 GiB with the same layout.
-  Measure peak process memory, temporary disk, bytes retried, elapsed time
-  and restored digest. Keep working memory bounded as file size grows.
+  before testing. Repeat the comparison on each target, including peak
+  allocated disk space, bytes retried, elapsed time and restored digest.
+  Keep working memory bounded as file size grows.
   Check local space and any available quota and per-blob limits before
   upload. Handle a refusal partway through without losing verified work.
 - [ ] Interrupt early, halfway and after a write whose reply was lost.
