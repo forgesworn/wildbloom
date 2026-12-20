@@ -5,6 +5,7 @@ import { openAsBlob } from "node:fs";
 import { link, lstat, mkdir, open, readdir, realpath, rm, statfs, unlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import {
+  blobSlices,
   createEnvelopeEncoder,
   decryptPrivacyEnvelope,
   envelopeBytes,
@@ -197,6 +198,17 @@ export async function verifyCheckout(checkout: string, restored: string, report:
 const maxIndexBytes = envelopeBytes("index.bin", MEDIA, MAX_INDEX);
 const maxPieceBytes = envelopeBytes("piece.bin", MEDIA, PIECE);
 
+// Node fetch also consumes Blob.stream() internally. Only a single coded
+// part can be in flight, with its size fixed by the validated 2-of-4 layout.
+export const snapshotFetch: typeof fetch = async (url, init) => {
+  if (!(init?.body instanceof Blob)) return fetch(url, init);
+  requireValid(init.method === "PUT" && init.body.size <= Math.ceil(maxPieceBytes / 2));
+  init.signal?.throwIfAborted();
+  const body = await init.body.arrayBuffer();
+  requireValid(body.byteLength === init.body.size);
+  return fetch(url, { ...init, body });
+};
+
 async function openIndex(blob: Blob, key: string, target: Target): Promise<Snapshot> {
   const file = await decryptPrivacyEnvelope(blob, key, target.signal);
   requireValid(file.name === "index.bin" && file.size <= MAX_INDEX);
@@ -246,7 +258,7 @@ async function stage(folder: string, source: Blob, index: boolean, key: string, 
     const encrypted = new File(chunks, "private.wbenc");
     const pool = await preparePool(encrypted, "erasure", target.nodes, 2, 4, 1, "direct", target.signal);
     const receipt = await signPool(pool.manifest, signer, target.owner);
-    await writeFile(join(folder, receipt.manifest.payload.sha256), encrypted.stream(), PRIVATE);
+    await writeFile(join(folder, receipt.manifest.payload.sha256), blobSlices(encrypted, target.signal), PRIVATE);
     return receipt.event;
   } finally {
     encoder.dispose();
@@ -297,7 +309,7 @@ export async function prepare(
           const receipt = approved(event, target, maxPieceBytes);
           if (!unique.has(event.id)) {
             const data = await localBlob(previous.folder, receipt);
-            await writeFile(join(folder, receipt.manifest.payload.sha256), data.stream(), PRIVATE);
+            await writeFile(join(folder, receipt.manifest.payload.sha256), blobSlices(data, target.signal), PRIVATE);
           }
           unique.set(event.id, event);
           pieces.push(event);
@@ -374,7 +386,7 @@ export async function store(folder: string, pin: string, target: Target, signer:
     const prepared = await preparePool(file, "erasure", target.nodes, 2, 4, 1, "direct", target.signal);
     const report = await uploadPool(prepared, receipt, signer, target.owner, {
       ...(target.signal ? { signal: target.signal } : {}),
-      ...(target.fetchImpl ? { fetchImpl: target.fetchImpl } : {}),
+      fetchImpl: target.fetchImpl ?? snapshotFetch,
       timeoutMs: 300_000,
       authorisationLifetimeSeconds: 300,
     });
@@ -421,7 +433,7 @@ export async function restore(folder: string, pin: string, key: string, destinat
           const receipt = approved(event, target, maxPieceBytes);
           const data = await decryptPrivacyEnvelope(await fetchPool(receipt, target), key, target.signal);
           requireValid(data.name === "piece.bin" && data.size === Math.min(PIECE, file.size - bytes));
-          for await (const chunk of data.stream()) {
+          for await (const chunk of blobSlices(data, target.signal)) {
             await handle.writeFile(chunk);
             hash.update(chunk);
             bytes += chunk.length;

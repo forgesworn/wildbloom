@@ -55,6 +55,19 @@ function assertActive(signal: AbortSignal | undefined, operation: string): void 
   if (signal?.aborted) throw new Error(`${operation} cancelled.`);
 }
 
+// Node 24.19 retains the backing bytes of consumed Blob streams. Use
+// bounded reads for native hashing, staged writes and restored files.
+export async function* blobSlices(blob: Blob, signal?: AbortSignal): AsyncGenerator<Uint8Array<ArrayBuffer>> {
+  for (let start = 0; start < blob.size; start += ENVELOPE_CHUNK_BYTES) {
+    assertActive(signal, "Local read");
+    const end = Math.min(blob.size, start + ENVELOPE_CHUNK_BYTES);
+    const bytes = new Uint8Array(await blob.slice(start, end).arrayBuffer());
+    assertActive(signal, "Local read");
+    if (bytes.length !== end - start) throw new Error("Incomplete local read.");
+    yield bytes;
+  }
+}
+
 async function updateBlobHash(
   hasher: ReturnType<typeof sha256.create>,
   blob: Blob,
@@ -81,6 +94,12 @@ export async function sha256Hex(
   input: Blob | ArrayBuffer | Uint8Array,
   signal?: AbortSignal,
 ): Promise<string> {
+  if (input instanceof Blob && typeof process !== "undefined" && process.versions?.node) {
+    const hash = process.getBuiltinModule("crypto").createHash("sha256");
+    for await (const bytes of blobSlices(input, signal)) hash.update(bytes);
+    assertActive(signal, "Local hashing");
+    return hash.digest("hex");
+  }
   const hasher = sha256.create();
   if (input instanceof Blob) await updateBlobHash(hasher, input, signal);
   else {

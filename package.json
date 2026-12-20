@@ -11,7 +11,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "acceptance:snapshot": "tsc -p tsconfig.native.json && node scripts/pool-acceptance.mjs --snapshot",
+    "acceptance:snapshot": "node scripts/snapshot-budget.mjs && tsc -p tsconfig.native.json && node scripts/pool-acceptance.mjs --snapshot",
     "snapshot": "tsc -p tsconfig.native.json && node .native-dist/native/cli.js",
     "build": "tsc --noEmit && vite build",
     "build:cloudflare": "npm run build && node scripts/prepare-cloudflare-pages.mjs",

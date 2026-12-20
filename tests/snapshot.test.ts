@@ -3,7 +3,7 @@ import { mkdir, open, mkdtemp, readFile, rename, rm, writeFile, copyFile, readdi
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { it, expect, vi } from "vitest";
-import { check, prepare, restore, store, validatePaths } from "../src/native/snapshot.js";
+import { check, prepare, restore, snapshotFetch, store, validatePaths } from "../src/native/snapshot.js";
 import { localSource } from "../src/native/source.js";
 import { parsePoolNodes } from "../src/core/pool.js";
 import { newInputKey, sha256Hex } from "../src/core/crypto.js";
@@ -22,6 +22,27 @@ vi.mock("node:fs/promises", async (original) => {
       return fs.link(from, to);
     },
   };
+});
+
+it("hands fetch the exact bounded part without opening a Node Blob stream", async () => {
+  const send = vi.fn<typeof fetch>().mockResolvedValue(new Response());
+  const body = new Blob(["coded bytes"]);
+  const stream = vi.spyOn(body, "stream");
+  const url = "https://storage.example/upload";
+  const headers = { "Content-Type": "application/octet-stream" };
+  const init = { method: "PUT", headers, body };
+  try {
+    vi.stubGlobal("fetch", send);
+    await snapshotFetch(url, init);
+    expect(send).toHaveBeenCalledWith(url, { ...init, body: await body.arrayBuffer() });
+    expect(stream).not.toHaveBeenCalled();
+    await expect(snapshotFetch(url, { ...init, signal: AbortSignal.abort() })).rejects.toThrow();
+    vi.spyOn(body, "size", "get").mockReturnValue(17 * 1024 ** 2);
+    await expect(snapshotFetch(url, init)).rejects.toThrow("Invalid private snapshot");
+    expect(send).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it("rejects ambiguous and non-portable inventory paths", () => {

@@ -5,13 +5,22 @@ import { createHash } from "node:crypto";
 import { copyFile, mkdir, open, readdir, stat, statfs, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { prepare, store, check, restore, verifyCheckout } from "../.native-dist/native/snapshot.js";
+import { prepare, store, check, restore, verifyCheckout, snapshotFetch } from "../.native-dist/native/snapshot.js";
 import { newInputKey } from "../.native-dist/core/crypto.js";
 import { parsePoolNodes } from "../.native-dist/core/pool.js";
+import { observeSnapshotMemory, snapshotSize } from "./snapshot-budget.mjs";
 
-export async function acceptSnapshot({ root, owner, signer, nodes, stop }) {
-  const count = Number(process.env.WILDBLOOM_SNAPSHOT_MIB ?? 33);
-  assert.ok([1, 33, 256, 1024, 5120].includes(count));
+export async function acceptSnapshot(fixture) {
+  const count = snapshotSize();
+  const finish = observeSnapshotMemory();
+  try {
+    await run(fixture, count);
+  } finally {
+    console.log(JSON.stringify({ snapshotMemory: finish() }));
+  }
+}
+
+async function run({ root, owner, signer, nodes, stop }, count) {
   const selected = parsePoolNodes(nodes.map((n, i) => n.origin + " site-" + i).join("\n"), "direct");
   const { bavail, bsize } = await statfs(root);
   assert.ok(bavail * bsize >= (count * 6 + 4096) * 1024 ** 2, "Insufficient space for disposable storage test");
@@ -23,19 +32,14 @@ export async function acceptSnapshot({ root, owner, signer, nodes, stop }) {
     owner,
     fetchImpl: async (url, options) => {
       if (options.method === "PUT") {
-        const id = String(url) + ":" + (await hashBlob(options.body));
+        const id = String(url) + ":" + options.headers["X-SHA-256"];
         if (written.has(id)) retriedBytes += options.body.size;
         written.add(id);
         uploadedBytes += options.body.size;
       }
-      return fetch(url, options);
+      return snapshotFetch(url, options);
     },
   };
-  async function hashBlob(blob) {
-    const digest = createHash("sha256");
-    for await (const bytes of blob.stream()) digest.update(bytes);
-    return digest.digest("hex");
-  }
   const work = (name) => join(root, name);
   const key = newInputKey();
   for (const dir of ["source", "build", "saved"]) await mkdir(work(dir), { mode: 0o700 });

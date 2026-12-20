@@ -7,9 +7,14 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finalizeEvent, getPublicKey } from "nostr-tools/pure";
-import { chromium, firefox, webkit } from "playwright-core";
-import AxeBuilder from "@axe-core/playwright";
 import { assertNoBrowserPersistence, installBrowserPersistenceAudit } from "./browser-persistence.mjs";
+import { snapshotSize } from "./snapshot-budget.mjs";
+
+const snapshot = process.argv.includes("--snapshot");
+if (snapshot) {
+  if (process.argv.length !== 3) throw new Error("Run --snapshot separately from other pool modes.");
+  snapshotSize();
+}
 
 // Synthetic signer remains in the harness. No signing key enters the browser.
 const secret = new Uint8Array(32).fill(37);
@@ -134,15 +139,17 @@ async function pageAt(origin, allowed) {
 }
 try {
   const nodes = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (snapshot ? 4 : 6); i++) {
     nodes.push(await launchReady(binary, (nodeOrigin) => ["--no-tor", "--bind", new URL(nodeOrigin).host, "--public-url", nodeOrigin,
       "--allow-pubkey", owner, "--data-dir", join(root, `node-${i}`), "--repair-interval", "0"]));
   }
-  if (process.argv.includes("--snapshot")) {
+  if (snapshot) {
     const { acceptSnapshot } = await import("./snapshot-acceptance.mjs");
     const signer = { getPublicKey: async () => owner, signEvent: async template => finalizeEvent(template, secret) };
-    await acceptSnapshot({ root, owner, signer, nodes:nodes.slice(0,4), stop });
+    await acceptSnapshot({ root, owner, signer, nodes, stop });
   } else {
+  const { chromium, firefox, webkit } = await import("playwright-core");
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
   const { origin } = await launchReady(process.execPath, (appOrigin) => ["scripts/serve-production.mjs", "--port", new URL(appOrigin).port]);
   browser = await (browserName === "firefox" ? firefox : browserName === "webkit" ? webkit : chromium).launch({ headless: true,
     ...(browserName === "system-chromium" ? { executablePath: process.env.WILDBLOOM_BROWSER_EXECUTABLE
