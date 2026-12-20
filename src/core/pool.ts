@@ -1,4 +1,4 @@
-import { fetchVerifiedBlob, inspectFile, uploadToBlossom, type BlossomRequestOptions } from "./blossom.js";
+import { BlossomRetrievalError, fetchVerifiedBlob, inspectFile, uploadToBlossom, type BlossomRequestOptions } from "./blossom.js";
 import { sha256Hex } from "./crypto.js";
 import { codingBounds, decodeParts, encodeParts } from "./erasure.js";
 import { assertSignedEventExactly, MAX_SIGNED_EVENT_JSON_BYTES, signEventExactly } from "./nostr.js";
@@ -215,6 +215,46 @@ function optionsFor(receipt: PoolReceipt, options: PoolOptions): PoolOptions {
 function report(receipt: PoolReceipt, verified: number[]): PoolReport {
   return { verified, protected: verified.every((count) => count >= receipt.manifest.copies),
     recoverable: verified.filter((count) => count > 0).length >= receipt.manifest.required, observedAt: Date.now() };
+}
+
+export interface PoolCheck extends PoolReport {
+  locations: Array<{
+    part: number;
+    origin: string;
+    state: "unchecked" | "verified" | "missing" | "mismatched" | "unreachable";
+  }>;
+}
+
+/** Inspect the requested placement without reconstruction, authorisation or writes.
+ * A spare is tried only until its part has enough verified failure groups. */
+export async function checkPool(input: PoolReceipt, options: PoolOptions = {}): Promise<PoolCheck> {
+  const receipt = structuredClone(input);
+  const request = optionsFor(receipt, options);
+  const locations: PoolCheck["locations"] = [];
+  const counts: number[] = [];
+  for (const part of receipt.manifest.parts) {
+    const groups = new Set<string>();
+    for (const node of part.targets) {
+      let state: PoolCheck["locations"][number]["state"] = "unchecked";
+      if (groups.size < receipt.manifest.copies && !groups.has(node.failure_group)) {
+        options.progress?.(`Checking part ${part.index + 1} of ${receipt.manifest.total} at ${node.origin}`);
+        request.signal?.throwIfAborted();
+        try {
+          await fetchVerifiedBlob(partEvent(receipt, part, node), request);
+          groups.add(node.failure_group);
+          state = "verified";
+        } catch (error) {
+          state = error instanceof BlossomRetrievalError && error.kind === "integrity" ? "mismatched"
+            : error instanceof BlossomRetrievalError && (error.status === 404 || error.status === 410) ? "missing"
+            : "unreachable";
+        }
+        request.signal?.throwIfAborted();
+      }
+      locations.push({ part: part.index + 1, origin: node.origin, state });
+    }
+    counts.push(groups.size);
+  }
+  return { ...report(receipt, counts), locations };
 }
 
 export async function uploadPool(prepared: PreparedPool, receipt: PoolReceipt, signer: SignerPort, owner: string, options: PoolOptions = {}): Promise<PoolReport> {

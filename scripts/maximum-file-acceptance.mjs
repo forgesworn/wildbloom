@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { accessSync, constants, createReadStream } from "node:fs";
 import { createServer } from "node:http";
-import { platform } from "node:os";
+import { platform, tmpdir } from "node:os";
+import { mkdtemp, open, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { finalizeEvent, getPublicKey, verifyEvent } from "nostr-tools/pure";
 import { chromium } from "playwright-core";
@@ -91,6 +92,20 @@ async function stopChild(child) {
 }
 
 async function selectGeneratedFile(page, size, name) {
+  // Exercise a file chosen from disk, as in the production picker. The
+  // synthetic DataTransfer variant also allocates a second 256 MiB blob
+  // inside the constrained browser before encryption even starts.
+  if (!inMemory) {
+    const path = join(sourceDirectory, name);
+    const file = await open(path, "wx", 0o600);
+    try {
+      await file.truncate(size);
+    } finally {
+      await file.close();
+    }
+    await page.setInputFiles("#publish-file", path);
+    return;
+  }
   await page.evaluate(({ bytes, fileName, mebibyte }) => {
     const wholeChunks = Math.floor(bytes / mebibyte);
     const remainder = bytes % mebibyte;
@@ -141,8 +156,11 @@ async function waitForStatus(page, selector, expected, timeoutMs = 5 * 60 * 1000
   const deadline = Date.now() + timeoutMs;
   let lastStatus = "";
   while (Date.now() < deadline) {
-    lastStatus = await target.textContent() ?? "";
-    if (await target.evaluate((element) => element.classList.contains("error"))) {
+    const observation = await target.evaluate(element => ({
+      message: element.textContent ?? "", failed: element.classList.contains("error"),
+    }));
+    lastStatus = observation.message;
+    if (observation.failed) {
       throw new Error(`${selector} failed before reaching ${JSON.stringify(expected)}: ${lastStatus}`);
     }
     if (lastStatus.includes(expected)) return;
@@ -256,6 +274,8 @@ relay.on("connection", (socket) => socket.on("message", (raw) => {
 }));
 
 const port = await availablePort();
+const inMemory = process.env.WILDBLOOM_MAXIMUM_IN_MEMORY === "1";
+const sourceDirectory = await mkdtemp(join(tmpdir(), "wildbloom-maximum-"));
 const origin = `http://${HOST}:${port}`;
 let production;
 let browser;
@@ -376,7 +396,11 @@ try {
     throw new Error("Maximum recovery did not reproduce the exact 256 MiB source.");
   }
 
-  await page.reload({ waitUntil: "networkidle" });
+  // A browser can keep a download URL as its most recent navigation. Reopen
+  // the known client origin explicitly for the over-limit attempt.
+  await page.goto("about:blank");
+  await page.goto(`${origin}/#client`, { waitUntil: "networkidle" });
+  await page.locator("#publish-file").waitFor({ state: "attached", timeout: 10_000 });
   await selectGeneratedFile(page, MAXIMUM_SOURCE_BYTES + 1, "too-large.bin");
   await page.click("#inspect-file");
   await page.locator("#publish-status.error").filter({ hasText: "limited to 256 MiB" }).waitFor({ timeout: 10_000 });
@@ -388,7 +412,7 @@ try {
   if (relayErrors.length > 0) throw new Error(`Maximum-file relay errors: ${relayErrors.join("; ")}`);
 
   process.stdout.write(
-    `Maximum-file acceptance passed in system-chromium: exact 256 MiB source encrypted, uploaded as ${expectedEnvelopeBytes()} bytes, signed, published, resolved, downloaded, verified and decrypted back to the exact source in ${((Date.now() - startedAt) / 1000).toFixed(1)}s with a reported ${(heapLimit / MEBIBYTE).toFixed(0)} MiB JS heap limit; 256 MiB + 1 byte failed closed before recovery or upload authority. This is not operating-system memory-pressure proof.\n`,
+    `Maximum-file acceptance passed in system-chromium: exact 256 MiB ${inMemory ? "in-memory" : "disk"} source encrypted, uploaded as ${expectedEnvelopeBytes()} bytes, signed, published, resolved, downloaded, verified and decrypted back to the exact source in ${((Date.now() - startedAt) / 1000).toFixed(1)}s with a reported ${(heapLimit / MEBIBYTE).toFixed(0)} MiB JS heap limit; 256 MiB + 1 byte failed closed before recovery or upload authority. This is not operating-system memory-pressure proof.\n`,
   );
 } finally {
   if (browser) await browser.close().catch(() => undefined);
@@ -396,4 +420,5 @@ try {
   await closeServer(relayHttp).catch(() => undefined);
   await closeServer(blossom).catch(() => undefined);
   await stopChild(production);
+  await rm(sourceDirectory, { recursive: true, force: true });
 }

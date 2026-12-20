@@ -2,7 +2,8 @@ import "./style.css";
 import "./marketing.css";
 import "./marketing.js";
 import { mountNodeServices } from "./services-ui.js";
-import { extendPool, fetchPool, parsePoolNodes, preparePool, preparePoolRepair, resolvePoolReceipt, signPool, uploadPool, type PoolReceipt, type PreparedPool, type PoolReport } from "./core/pool.js";
+import { mountHealth, reference } from "./pool-health.js";
+import { checkPool, extendPool, fetchPool, parsePoolNodes, preparePool, preparePoolRepair, resolvePoolReceipt, signPool, uploadPool, type PoolReceipt, type PreparedPool, type PoolReport } from "./core/pool.js";
 import { buildBlossomUri, fetchVerifiedBlob, inspectFile, uploadToBlossom } from "./core/blossom.js";
 import { decryptPrivacyEnvelope, encryptPrivacyEnvelope, type EncryptedEnvelope } from "./core/crypto.js";
 import {existingEncryptedFile} from './core/stored-envelope.js';
@@ -53,6 +54,16 @@ const poolTotal = element<HTMLInputElement>("pool-total");
 const repairPoolButton = element<HTMLButtonElement>("repair-pool");
 const repairPoolConsent = element<HTMLInputElement>("pool-repair-consent");
 const poolReplacements = element<HTMLTextAreaElement>("pool-replacements");
+const checkPoolButton = element<HTMLButtonElement>("check-pool");
+const stopCheck = element<HTMLButtonElement>("stop-check");
+const recoverButton = element<HTMLButtonElement>("recover-now");
+const poolCheckPanel = element<HTMLElement>("pool-check");
+const health = mountHealth(poolCheckPanel, element("check-history"));
+const receiptButton = element<HTMLButtonElement>("sign-receipt");
+const receiptSaved = element<HTMLInputElement>("receipt-saved");
+const receiptLinks = element<HTMLDivElement>("receipt-links");
+let privateTask = false;
+let publicTemplates: EventTemplate[] = [];
 let preparedPool: PreparedPool | null = null;
 let publishedPool: PoolReceipt | null = null;
 let resolvedPool: PoolReceipt | null = null;
@@ -364,6 +375,13 @@ function resetPublicationAfterInspection(): void {
   cancelUploadButton.disabled = true;
   descriptor = null;
   publishedPool = null;
+  publicTemplates = [];
+  element("public-preview").hidden = true;
+  element("public-events").textContent = "";
+  receiptSaved.checked = false;
+  receiptSaved.disabled = true;
+  receiptButton.disabled = true;
+  clearDownloads(receiptLinks);
   poolUploadComplete = false;
   torrentPlan = null;
   signedEvents = [];
@@ -417,6 +435,8 @@ function resetResolution(): void {
   downloadSession = null;
   resolved = null;
   resolvedPool = null;
+  poolCheckPanel.hidden = true;
+  stopCheck.hidden = true;
   repairPoolConsent.checked = false;
   poolReplacements.value = "";
   repairPoolButton.disabled = true;
@@ -444,6 +464,7 @@ function showResolvedEvent(nextResolved: ResolvedHybridEvent): void {
     ["SHA-256", nextResolved.sha256],
     ["Blossom", nextResolved.url],
     ["Protection", nextResolved.encryption ?? "None"],
+    ["Publication", "A signature alone cannot tell you whether this record was announced."],
     ["Info hash", nextResolved.infoHash ?? "Not advertised"],
   ]);
   addFileEventDownload(resolvedEventLinks, nextResolved.event);
@@ -456,7 +477,10 @@ function showResolvedEvent(nextResolved: ResolvedHybridEvent): void {
 
 function updateUploadButton(): void {
   const keyReady = !protectedEnvelope || keySavedConsent.checked;
-  uploadButton.disabled = !(uploadConsent.checked && inspected && pubkey && keyReady && !descriptor && !poolUploadComplete && !uploadController && !downloadController);
+  receiptButton.disabled = !preparedPool || !pubkey || !!publishedPool || !!uploadController || !!downloadController;
+  receiptSaved.disabled = !publishedPool;
+  const recordReady = storageMode.value === "single" ? !privateTask : !!publishedPool && receiptSaved.checked;
+  uploadButton.disabled = !(recordReady && uploadConsent.checked && inspected && pubkey && keyReady && !descriptor && !poolUploadComplete && !uploadController && !downloadController);
 }
 
 function seedStartAllowed(): boolean {
@@ -466,6 +490,7 @@ function seedStartAllowed(): boolean {
 
 function updateRetrievalButtons(): void {
   const busy = downloadController !== null;
+  checkPoolButton.disabled = recoverButton.disabled = busy || uploadController !== null || !resolvedPool;
   blossomFetchButton.disabled = busy || (!resolved && !resolvedPool);
   repairPoolButton.disabled = busy || uploadController !== null || !resolvedPool || !repairPoolConsent.checked
     || pubkey !== resolvedPool.event.pubkey;
@@ -475,7 +500,7 @@ function updateRetrievalButtons(): void {
 
 function updateSigningCopy(): void {
   if (storageMode.value !== "single") {
-    signEventCopy.textContent = "Pool receipts are signed during upload and saved privately. Relay publication and swarm seeding are unavailable for this layout.";
+    signEventCopy.textContent = "Sign and save your private receipt before upload. Relay publication and swarm seeding are unavailable for this layout.";
     return;
   }
   if (signingMethod() === "external") {
@@ -519,12 +544,26 @@ function applyProfile(): void {
     relayInput.placeholder = "wss://relay.example.com";
   }
   const pool = storageMode.value !== "single";
+  element("direct-explanation").textContent = pool
+    ? "Store encrypted parts on the servers you choose. Those servers see your IP address."
+    : "Nostr and Blossom, with optional WebTorrent peers. Services and peers see your IP address.";
+  iceBoundary.hidden = tor || pool;
+  element("audience-summary").textContent = pool
+    ? "Only me. Anyone with the recovery key and enough parts can open this file. Your storage providers see your signing identity, the part sizes and your connection. No public announcement."
+    : "Choose Keep for a private backup or Publish to prepare a public record. A saved signature alone does not announce a file.";
+  element("preparation-guide").textContent = pool
+    ? "Inspect locally, save your key separately and sign and save the receipt. Only then approve storage. Keep an independent backup of irreplaceable files."
+    : "Inspect your file, save its recovery key, then approve the upload. Keep the signed file event for recovery.";
   element<HTMLElement>("storage-layout-summary").textContent = storageMode.value === "erasure"
-    ? "Each node receives one encrypted part. Choose how many parts recovery needs and how many to store; extra parts provide room for node loss."
+    ? "Each node receives one encrypted part. Choose how many parts recovery needs and how many to store. Extra parts protect against node loss."
     : storageMode.value === "replicas"
-      ? "Each node holds a complete encrypted copy. Any one verified copy can recover the file; use separate failure groups."
-      : "One node holds the encrypted file. Keep a separate backup: this layout has no redundancy.";
+      ? "Each node holds a complete encrypted copy. Any one verified copy can recover the file. Use separate failure groups."
+      : "One node holds the file. This layout has no redundancy. Keep a separate backup.";
   element<HTMLElement>("pool-settings").hidden = !pool;
+  element("receipt-step").hidden = !pool;
+  element("public-signing").hidden = pool;
+  element("public-release").hidden = pool;
+  element("publish-heading").textContent = pool ? "Keep a private file" : "Publish a file";
   element<HTMLElement>("pool-copies-field").hidden = storageMode.value !== "replicas";
   element<HTMLElement>("pool-required-field").hidden = storageMode.value !== "erasure";
   element<HTMLElement>("pool-total-field").hidden = storageMode.value !== "erasure";
@@ -533,8 +572,8 @@ function applyProfile(): void {
   trackerField.hidden = tor || pool;
   seedGate.hidden = tor || pool;
   if (pool) {
-    uploadConsentCopy.textContent = "I approve signing a private pool receipt, uploading the encrypted layout to its selected nodes and reading back each stored part for verification. I will save the receipt as well as the recovery key or original app’s recovery words.";
-    signEventCopy.textContent = "Pool receipts are signed during upload and saved privately. Relay publication and swarm seeding are unavailable for this layout.";
+    uploadConsentCopy.textContent = "I approve sending encrypted data to the selected locations and reading it back to check each part. No file announcement will be published.";
+    updateSigningCopy();
     return;
   }
   updateSigningCopy();
@@ -558,6 +597,7 @@ toggleRecoveryKey.addEventListener("click", () => {
 for (const input of document.querySelectorAll<HTMLInputElement>('input[name="network-profile"]')) {
   input.addEventListener("change", () => {
     profileRevision += 1;
+    health.clear();
     if (storageMode.value !== "single") resetInspection();
     resetPublicationAfterInspection();
     resetResolution();
@@ -610,6 +650,13 @@ torConsent.addEventListener("change", () => {
 
 for (const input of [storageMode, poolNodes, poolCopies, poolRequired, poolTotal]) {
   input.addEventListener("input", () => {
+    if (privateTask && storageMode.value === "single") storageMode.value = "erasure";
+    if (input === storageMode && (storageMode.value === "single" || element("pool-settings").hidden)) {
+      fileInput.value = "";
+      storeExistingEnvelope.checked = false;
+      protectFile.checked = true;
+      trackerInput.value = "";
+    }
     if (storageMode.value !== "single") protectFile.checked = true;
     resetInspection();
     resetResolution();
@@ -790,19 +837,21 @@ element<HTMLButtonElement>("inspect-file").addEventListener("click", () => guard
     if (nextEnvelope) {
       recoveryKeyOutput.value = nextEnvelope.recoveryKey;
       recoveryKeyPanel.hidden = false;
+      const match = reference(nextInspected.sha256);
       const keyDocument = new Blob([
         "WILDBLOOM RECOVERY KEY: KEEP SECRET\n",
         `${nextEnvelope.recoveryKey}\n\n`,
-        "Wildbloom cannot recover this key. Send it separately from the public Nostr event.\n",
+        `File reference ${match}\nWildbloom cannot recover this key. Keep it separate from your signed record.\n`,
       ], { type: "text/plain" });
-      addDownload(recoveryLinks, keyDocument, "wildbloom-recovery-key.txt", "Download recovery key");
+      addDownload(recoveryLinks, keyDocument, `wildbloom-key-${match}.txt`, "Download recovery key");
       showFacts(fileFacts, [
+        ["File reference", match],
         ["Source name", nextSource.name],
         ["Source bytes", String(nextSource.size)],
         ["Source SHA-256", nextSource.sha256],
-        ["Public payload", nextInspected.name],
-        ["Public bytes", String(nextInspected.size)],
-        ["Public SHA-256", nextInspected.sha256],
+        [nextPool ? "Encrypted payload" : "Public payload", nextInspected.name],
+        [nextPool ? "Encrypted bytes" : "Public bytes", String(nextInspected.size)],
+        [nextPool ? "Encrypted SHA-256" : "Public SHA-256", nextInspected.sha256],
         ["Protection", nextEnvelope.scheme],
       ]);
     } else if (existingEnvelope) {
@@ -818,6 +867,14 @@ element<HTMLButtonElement>("inspect-file").addEventListener("click", () => guard
       ]);
     }
     if (nextPool) {
+      const layout = nextPool.manifest;
+      const label = document.createElement("dt");
+      label.textContent = "Private storage";
+      const value = document.createElement("dd");
+      const bytes = layout.parts.reduce((n, part) => n + part.size * layout.copies, 0);
+      value.textContent = [`${bytes.toLocaleString("en-GB")} bytes across the requested layout. Locations that share power or disks may fail together.`,
+        ...layout.parts.map(part => `Part ${part.index + 1} · ${part.targets.map(node => node.origin + " (" + node.failure_group + ")").join(", ")}`)].join("\n");
+      fileFacts.append(label, value);
       element<HTMLElement>("pool-layout-help").textContent = nextPool.manifest.mode === "erasure"
         ? `${nextPool.manifest.total} parts on separate failure groups; any ${nextPool.manifest.required} recover the ciphertext. Up to ${nextPool.manifest.total - nextPool.manifest.required} part losses are recoverable. Stored bytes: ${nextPool.manifest.parts.reduce((sum, part) => sum + part.size, 0)} before extra copies. Save the receipt and the recovery key or original app’s recovery words.`
         : `${nextPool.manifest.copies} complete encrypted copies on separate failure groups. Save the signed receipt and the recovery key or original app’s recovery words.`;
@@ -833,6 +890,41 @@ element<HTMLButtonElement>("inspect-file").addEventListener("click", () => guard
     if (inspectionController === controller) inspectionController = null;
   }
 }));
+
+receiptButton.addEventListener("click", () => guard(publishStatus, async () => {
+  if (!preparedPool || !pubkey || publishedPool || uploadController || downloadController) return;
+  assertTorReady();
+  const prepared = preparedPool;
+  const revision = publicationRevision;
+  const controller = new AbortController();
+  uploadController = controller;
+  updateUploadButton();
+  updateRetrievalButtons();
+  cancelUploadButton.disabled = false;
+  try {
+    setStatus(publishStatus, "Waiting for the private receipt signature…");
+    const receipt = await signPool(prepared.manifest, signer(), pubkey);
+    if (controller.signal.aborted || publicationRevision !== revision || preparedPool !== prepared) return;
+    publishedPool = receipt;
+    savePoolReceipt(receiptLinks, receipt);
+    setStatus(publishStatus, "Private receipt ready. Save it before uploading. No storage contacted.");
+    receiptLinks.querySelector("a")?.focus();
+  } finally {
+    if (uploadController === controller) {
+      uploadController = null;
+      cancelUploadButton.disabled = true;
+      updateUploadButton();
+      updateRetrievalButtons();
+    }
+  }
+}));
+receiptSaved.addEventListener("change", () => {
+  if (!receiptSaved.checked) {
+    uploadController?.abort();
+    abandonExternalSigning("Receipt acknowledgement withdrawn.");
+  }
+  updateUploadButton();
+});
 
 uploadConsent.addEventListener("change", () => {
   if (!uploadConsent.checked) {
@@ -858,6 +950,7 @@ uploadButton.addEventListener("click", () => guard(publishStatus, async () => {
     await uploadPreparedPool();
     return;
   }
+  if (privateTask) throw new Error("Choose Publish and prepare a new file to publish.");
   const expectedRevision = publicationRevision;
   const selectedInspected = inspected;
   const selectedPubkey = pubkey;
@@ -885,6 +978,17 @@ uploadButton.addEventListener("click", () => guard(publishStatus, async () => {
       nextTorrentPlan = await createHybridTorrent(selectedInspected, nextDescriptor.url, selectedTrackers);
     }
     if (controller.signal.aborted || publicationRevision !== expectedRevision || inspected !== selectedInspected) return;
+    const publication: HybridPublication = {
+      inspected: selectedInspected,
+      descriptor: nextDescriptor,
+      ...(nextTorrentPlan ? { torrent: nextTorrentPlan } : {}),
+      ...(protectedEnvelope ? { encryption: protectedEnvelope.scheme } : {}),
+    };
+    publicTemplates = [buildFileEvent(publication)];
+    if (nextTorrentPlan) publicTemplates.push(buildTorrentEvent(selectedInspected, nextTorrentPlan));
+    element("public-events").textContent = JSON.stringify(
+      publicTemplates.map(event => ({ ...event, pubkey: selectedPubkey })), null, 2);
+    element("public-preview").hidden = false;
     descriptor = nextDescriptor;
     torrentPlan = nextTorrentPlan;
     const facts: Array<readonly [string, string]> = [
@@ -988,28 +1092,21 @@ signButton.addEventListener("click", () => guard(publishStatus, async () => {
   if (!inspected || !descriptor || !pubkey) throw new Error("Complete the Blossom stage first.");
   assertTorReady();
   const expectedRevision = publicationRevision;
-  const selectedInspected = inspected;
-  const selectedDescriptor = descriptor;
-  const selectedTorrentPlan = torrentPlan;
+  const [fileTemplate, torrentTemplate] = publicTemplates;
+  if (!fileTemplate || privateTask || storageMode.value !== "single") throw new Error("Prepare a new public record first.");
   const selectedPubkey = pubkey;
   const selectedProfile = profile();
   const selectedSigningMethod = signingMethod();
   const selectedSigner = signer();
-  const publication: HybridPublication = {
-    inspected: selectedInspected,
-    descriptor: selectedDescriptor,
-    ...(selectedTorrentPlan ? { torrent: selectedTorrentPlan } : {}),
-    ...(protectedEnvelope ? { encryption: protectedEnvelope.scheme } : {}),
-  };
   signButton.disabled = true;
   setStatus(publishStatus, "Waiting for approval of the file-recovery record in your signer…");
   try {
-    const fileEvent = await signEventExactly(buildFileEvent(publication), selectedSigner, selectedPubkey);
+    const fileEvent = await signEventExactly(fileTemplate, selectedSigner, selectedPubkey);
     if (publicationRevision !== expectedRevision || profile() !== selectedProfile) return;
     const nextSignedEvents = [fileEvent];
-    if (selectedTorrentPlan) {
+    if (torrentTemplate) {
       const torrentEvent = await signEventExactly(
-        buildTorrentEvent(selectedInspected, selectedTorrentPlan),
+        torrentTemplate,
         selectedSigner,
         selectedPubkey,
       );
@@ -1098,11 +1195,12 @@ function poolReportText(report: PoolReport): string {
 
 function savePoolReceipt(target: HTMLDivElement, receipt: PoolReceipt): void {
   addDownload(target, new Blob([JSON.stringify(receipt.event, null, 2)], { type: "application/json" }),
-    `wildbloom-pool-${receipt.event.id}.json`, "Download private signed pool receipt");
+    `wildbloom-pool-${reference(receipt.manifest.payload.sha256)}-${receipt.event.id}.json`, "Download private signed pool receipt");
 }
 
 function showResolvedPool(receipt: PoolReceipt): void {
   resolvedPool = receipt;
+  health.open(receipt);
   const m = receipt.manifest;
   showFacts(resolvedFacts, [
     ["Receipt ID", receipt.event.id], ["Author", receipt.event.pubkey], ["Storage", m.mode],
@@ -1129,16 +1227,12 @@ async function uploadPreparedPool(): Promise<void> {
   updateRetrievalButtons();
   cancelUploadButton.disabled = false;
   try {
-    setStatus(publishStatus, "Sign the private recovery receipt before uploading any parts…");
-    const receipt = publishedPool ?? await signPool(prepared.manifest, selectedSigner, owner);
-    if (controller.signal.aborted || publicationRevision !== revision) return;
-    publishedPool = receipt;
-    clearDownloads(signedEventLinks);
-    savePoolReceipt(signedEventLinks, receipt);
+    const receipt = publishedPool;
+    if (!receipt || !receiptSaved.checked) throw new Error("Sign and save your private receipt first.");
     const result = await uploadPool(prepared, receipt, selectedSigner, owner, {
       profile: profile(), signal: controller.signal,
       ...(signingMethod() === "external" ? { authorisationLifetimeSeconds: 300 } : {}),
-      progress: (message) => { if (!controller.signal.aborted) setStatus(publishStatus, `${message} The signed receipt is available to save below.`); },
+      progress: (message) => { if (!controller.signal.aborted) setStatus(publishStatus, `${message} The signed receipt is available above.`); },
     });
     if (controller.signal.aborted || publicationRevision !== revision) return;
     poolUploadComplete = result.protected;
@@ -1152,6 +1246,44 @@ async function uploadPreparedPool(): Promise<void> {
     }
   }
 }
+
+stopCheck.addEventListener("click", () => cancelDownloadButton.click());
+checkPoolButton.addEventListener("click", () => guard(retrieveStatus, async () => {
+  const receipt = resolvedPool;
+  if (!receipt || uploadController || downloadController) return;
+  assertTorReady();
+  const controller = new AbortController();
+  const { signal } = controller;
+  downloadController = controller;
+  stopCheck.hidden = false;
+  updateRetrievalButtons();
+  updateUploadButton();
+  try {
+    const result = await checkPool(receipt, { profile: profile(), signal,
+      progress: message => { if (!signal.aborted) setStatus(retrieveStatus, message); } });
+    if (signal.aborted || receipt !== resolvedPool) return;
+    health.open(receipt, result);
+    setStatus(retrieveStatus, "Storage check complete. Review the time and results above.");
+  } catch (error) {
+    if (!signal.aborted) throw error;
+    if (receipt === resolvedPool) setStatus(retrieveStatus, "Check interrupted. No new result. Previous checks keep their original times.");
+  } finally {
+    if (downloadController === controller) {
+      downloadController = null;
+      stopCheck.hidden = true;
+    }
+    updateRetrievalButtons();
+    updateUploadButton();
+  }
+}));
+recoverButton.addEventListener("click", () => {
+  if (!downloadEncryptedPool.checked && !recoveryKeyInput.value.trim()) {
+    recoveryKeyInput.focus();
+    setStatus(retrieveStatus, "Enter the matching key saved separately from the receipt.");
+    return;
+  }
+  guard(retrieveStatus, () => retrievePool(false));
+});
 
 async function retrievePool(repair: boolean): Promise<void> {
   if (!resolvedPool) throw new Error("Verify a pool receipt first.");
@@ -1399,6 +1531,7 @@ cancelDownloadButton.addEventListener("click", () => {
 function endPageSession(): void {
   if (pageSessionEnded) return;
   pageSessionEnded = true;
+  health.clear();
   profileRevision += 1;
   const peerSessions = [seedSession, downloadSession].filter((session): session is StopHandle => session !== null);
   seedSession = null;
@@ -1456,7 +1589,32 @@ const overviewView = element<HTMLDivElement>("overview");
 const clientView = element<HTMLDivElement>("client");
 
 function showRequestedView(moveFocus: boolean): void {
+  const choosingStorage = location.hash === "#client-keep" || location.hash === "#client-public";
+  const sharing = location.hash === "#client-share";
+  if (choosingStorage || sharing) {
+    privateTask = location.hash === "#client-keep";
+    resetInspection();
+    resetResolution();
+    trackerInput.value = "";
+    fileInput.value = "";
+    storeExistingEnvelope.checked = false;
+    protectFile.checked = true;
+    storageMode.value = privateTask ? "erasure" : "single";
+    storageMode.querySelector<HTMLOptionElement>('option[value="single"]')!.disabled = privateTask;
+    applyProfile();
+    setStatus(publishStatus, privateTask ? "Keep a private file. Choose your storage and prepare a file." : "Choose a new file. Review what will be public before signing.");
+  }
+  // The explicit Publish route can only create a new public record.
+  // The legacy setup route still exposes every supported layout.
+  storageMode.disabled = location.hash === "#client-public";
+  for (const id of ["client-setup", "client-publish", "client-retrieve"]) element(id).hidden = sharing;
+  element("public-endpoints").hidden = location.hash === "#client-keep";
+  element("client-services").hidden = sharing || location.hash === "#client-keep";
+  element("client-share").hidden = !sharing;
   const destinations: Record<string, string> = {
+    "#client-keep": "connection-heading",
+    "#client-public": "connection-heading",
+    "#client-share": "share-heading",
     "#client-setup": "connection-heading",
     "#client-publish": "publish-heading",
     "#client-retrieve": "retrieve-heading",
@@ -1474,7 +1632,7 @@ function showRequestedView(moveFocus: boolean): void {
     });
     if (headingId) {
       if (location.hash === "#client-retrieve") element<HTMLDetailsElement>("saved-recovery").open = true;
-      element<HTMLElement>(location.hash.slice(1)).scrollIntoView();
+      element<HTMLElement>(choosingStorage ? "client-setup" : location.hash.slice(1)).scrollIntoView();
     } else window.scrollTo(0, 0);
     if (moveFocus) element<HTMLHeadingElement>(headingId ?? "client-heading").focus({ preventScroll: true });
     return;

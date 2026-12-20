@@ -1,5 +1,10 @@
 # Recovering after losing a browser or storage server
 
+For a private pool, choose **Recover** and open the signed receipt. Check
+the listed locations or skip the check and recover immediately. See
+[private pool recovery](POOL-STORAGE.md) for checking, restoring and owner
+repair. This page covers saved file events and explicit replicas.
+
 Wildbloom keeps its session in page memory. A new browser can recover an
 encrypted file using the signed discovery event and the separately retained
 file recovery key. Publication can use the exact external-signing handoff;
@@ -27,8 +32,8 @@ authenticates the file; it does not hold the file or guarantee a replica.
 2. If the original Blossom server is unavailable, enter the other server's
    origin in **Another Blossom server** before verifying the event.
 3. For relay discovery, enter the relay and Nostr event ID, then choose
-   **Resolve signed event**. For saved discovery, expand **Use a saved signed
-   event without a relay**, load the saved JSON file or paste its contents,
+   **Resolve signed event**. For saved discovery, expand **Use a saved file event
+   or pool receipt**, load the saved JSON file or paste its contents,
    then choose **Verify saved event locally**. Check the verified author and
    file information. If an event ID is supplied, the saved event must match it.
 4. Enter the separately retained recovery key, then choose **Fetch and verify

@@ -1,8 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { decryptPrivacyEnvelope, encryptPrivacyEnvelope, sha256Hex } from "../src/core/crypto.js";
+import { describe, expect, it, vi } from "vitest";
+import { blobSlices, decryptPrivacyEnvelope, encryptPrivacyEnvelope, sha256Hex } from "../src/core/crypto.js";
 
 function emittedVector(option: "--emit" | "--emit-multirecord"): Record<string, unknown> {
   const output = execFileSync(process.execPath, [
@@ -19,10 +19,37 @@ describe("sha256Hex", () => {
     );
   });
 
-  it("hashes streamed Blob input without changing the vector", async () => {
-    expect(await sha256Hex(new Blob(["a", "b", "c"]))).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
+  it("agrees across native slices and browser streams at a partial final chunk", async () => {
+    const length = 1024 ** 2;
+    const bytes = new Uint8Array(length + 3).fill(13);
+    bytes.set([1, 2, 3], length);
+    const expected = await sha256Hex(bytes);
+    const input = new Blob([bytes]);
+    const stream = vi.spyOn(input, "stream");
+    const slice = vi.spyOn(input, "slice");
+    expect(await sha256Hex(input)).toBe(expected);
+    expect(stream).not.toHaveBeenCalled();
+    expect(slice.mock.calls).toEqual([[0, length], [length, bytes.length]]);
+    try {
+      vi.stubGlobal("process", undefined);
+      expect(await sha256Hex(input)).toBe(expected);
+      expect(stream).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("rejects truncated slices and stops before reading the next cancelled slice", async () => {
+    const file = new Blob([new Uint8Array(1024 ** 2 + 1)]);
+    const abort = new AbortController();
+    const slice = vi.spyOn(file, "slice");
+    const chunks = blobSlices(file, abort.signal);
+    await chunks.next();
+    abort.abort();
+    await expect(chunks.next()).rejects.toThrow("cancelled");
+    expect(slice).toHaveBeenCalledOnce();
+    slice.mockReturnValue(new Blob());
+    await expect(sha256Hex(file)).rejects.toThrow("Incomplete local read");
   });
 });
 

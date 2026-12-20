@@ -16,11 +16,15 @@ export async function acceptExistingEnvelope({bytes, publisher, nodes, origin, a
   await status(p, "#publish-status", "Existing encrypted file prepared without another key");
   assert.equal(await p.inputValue("#recovery-key-output"), "");
   assert.equal(await p.locator("#key-saved-consent").isVisible(), false);
+  await p.click("#sign-receipt");
+  await signUntil(p, "#publish-status", "Private receipt ready");
   await p.check("#upload-consent");
+  assert.ok(await p.isDisabled("#upload-file"));
+  await p.check("#receipt-saved");
   await p.click("#upload-file");
   await signUntil(p, "#publish-status", "Requested layout verified");
   const saving = p.waitForEvent("download");
-  await p.locator("#signed-event-links a").click();
+  await p.locator("#receipt-links a").click();
   const receipt = readFileSync(await (await saving).path());
   const manifest = JSON.parse(JSON.parse(receipt.toString()).content);
   assert.equal(manifest.payload.sha256, hash(bytes));

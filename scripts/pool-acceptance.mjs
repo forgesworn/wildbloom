@@ -7,9 +7,14 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finalizeEvent, getPublicKey } from "nostr-tools/pure";
-import { chromium, firefox, webkit } from "playwright-core";
-import AxeBuilder from "@axe-core/playwright";
 import { assertNoBrowserPersistence, installBrowserPersistenceAudit } from "./browser-persistence.mjs";
+import { snapshotSize } from "./snapshot-budget.mjs";
+
+const snapshot = process.argv.includes("--snapshot");
+if (snapshot) {
+  if (process.argv.length !== 3) throw new Error("Run --snapshot separately from other pool modes.");
+  snapshotSize();
+}
 
 // Synthetic signer remains in the harness. No signing key enters the browser.
 const secret = new Uint8Array(32).fill(37);
@@ -134,10 +139,17 @@ async function pageAt(origin, allowed) {
 }
 try {
   const nodes = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < (snapshot ? 4 : 6); i++) {
     nodes.push(await launchReady(binary, (nodeOrigin) => ["--no-tor", "--bind", new URL(nodeOrigin).host, "--public-url", nodeOrigin,
       "--allow-pubkey", owner, "--data-dir", join(root, `node-${i}`), "--repair-interval", "0"]));
   }
+  if (snapshot) {
+    const { acceptSnapshot } = await import("./snapshot-acceptance.mjs");
+    const signer = { getPublicKey: async () => owner, signEvent: async template => finalizeEvent(template, secret) };
+    await acceptSnapshot({ root, owner, signer, nodes, stop });
+  } else {
+  const { chromium, firefox, webkit } = await import("playwright-core");
+  const { default: AxeBuilder } = await import("@axe-core/playwright");
   const { origin } = await launchReady(process.execPath, (appOrigin) => ["scripts/serve-production.mjs", "--port", new URL(appOrigin).port]);
   browser = await (browserName === "firefox" ? firefox : browserName === "webkit" ? webkit : chromium).launch({ headless: true,
     ...(browserName === "system-chromium" ? { executablePath: process.env.WILDBLOOM_BROWSER_EXECUTABLE
@@ -153,7 +165,11 @@ try {
       pageAt, externalSigner, status, signUntil, hash});
     assert.deepEqual(errors, []);
   } else {
-  await p.selectOption("#storage-mode", "erasure");
+  await p.fill("#tracker-urls", "wss://rejected.example");
+  await p.locator('a[href="#client-keep"]').first().click();
+  await p.waitForFunction(() => document.querySelector("#storage-mode").value === "erasure");
+  assert.equal(await p.inputValue("#tracker-urls"), "");
+  assert.ok(await p.locator("#public-release").isHidden());
   await p.fill("#pool-nodes", nodes.map((node, i) => `${node.origin} site-${i} 1`).join("\n"));
   await externalSigner(p);
   writeFileSync(join(root, "pool-proof.bin"), source, { mode: 0o600 });
@@ -162,12 +178,20 @@ try {
   await status(p, "#publish-status", "Encrypted transfer payload prepared");
   const key = await p.inputValue("#recovery-key-output");
   assert.ok(await p.isDisabled("#protect-file"));
-  await p.check("#key-saved-consent"); await p.check("#upload-consent");
-  await p.click("#upload-file");
-  await signUntil(p, "#publish-status", "Requested layout verified");
-  const saving = p.waitForEvent("download"); await p.locator("#signed-event-links a").click();
+  await p.check("#key-saved-consent"); await p.click("#sign-receipt");
+  await signUntil(p, "#publish-status", "Private receipt ready");
+  await p.check("#upload-consent");
+  assert.ok(await p.isDisabled("#upload-file"));
+  const saving = p.waitForEvent("download"); await p.locator("#receipt-links a").click();
   const receiptBytes = readFileSync(await (await saving).path());
   const event = JSON.parse(receiptBytes.toString()), manifest = JSON.parse(event.content);
+  assert.ok(publisher.requests.every(url => new URL(url).origin === origin), "Signing a receipt makes no storage request");
+  const ref = manifest.payload.sha256.slice(0,12);
+  assert.match((await saving).suggestedFilename(),new RegExp(ref));
+  assert.match(await p.locator("#recovery-links a").getAttribute("download"),new RegExp(ref));
+  await p.check("#receipt-saved");
+  await p.click("#upload-file");
+  await signUntil(p, "#publish-status", "Requested layout verified");
   assert.equal(manifest.required, 2); assert.equal(manifest.total, 4);
   assert.ok(!receiptBytes.includes(Buffer.from(key)) && !receiptBytes.includes(Buffer.from("pool-proof.bin")));
   assert.ok(await p.isDisabled("#sign-events")); assert.ok(await p.isDisabled("#publish-events"));
@@ -179,6 +203,25 @@ try {
   assert.ok(await p.isDisabled("#upload-file"));
   const violations = (await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations;
   assert.deepEqual(violations, []);
+  if (!maximum && !quick) {
+    await p.setInputFiles("#publish-file", {name: "pool-proof.bin", mimeType: "application/octet-stream", buffer: source});
+    await p.click("#inspect-file");
+    await status(p, "#publish-status", "Encrypted transfer payload prepared");
+    const nextReference = await p.locator("#recovery-links a").getAttribute("download");
+    assert.ok(nextReference && !nextReference.includes(ref) && !nextReference.includes("pool-proof"));
+    const before = publisher.requests.length;
+    await p.locator('.workspace-nav a[href="#client-public"]').click();
+    await p.waitForFunction(() => document.querySelector("#storage-mode").value === "single");
+    assert.equal(await p.isDisabled("#storage-mode"), true);
+    assert.equal(await p.inputValue("#publish-file"), "");
+    assert.equal(await p.inputValue("#recovery-key-output"), "");
+    assert.equal(await p.locator("#receipt-links a, #recovery-links a, #publish-links a").count(), 0);
+    for (const name of ["receipt-saved", "key-saved-consent", "upload-consent", "publish-consent"]) {
+      assert.equal(await p.isChecked("#" + name), false);
+    }
+    assert.ok(await p.isDisabled("#sign-events"));
+    assert.equal(publisher.requests.length, before);
+  }
   const receiptPath = join(root, "receipt.json"); writeFileSync(receiptPath, receiptBytes, { mode: 0o600 });
   const templates = spawnSync(binary, ["replicas", "pool-template", "--receipt", receiptPath, "--owner", owner,
     "--revision", "1", "--expires-at", String(Math.floor(Date.now() / 1000) + 3600), "--permit-loopback-development"], { encoding: "utf8", timeout: operationTimeout });
@@ -190,6 +233,59 @@ try {
     assert.deepEqual(policy.blobs, [{ sha256: manifest.parts[i].sha256, size: manifest.parts[i].size }]);
   }
   for (const node of nodes) assert.equal((await fetch(`${node.origin}/${manifest.payload.sha256}`)).status, 404, "No node may hold the whole ciphertext");
+  if (!maximum && !quick) {
+    // Every possible surviving pair. Include a below-threshold and a cancelled check.
+    for (let a = 0; a < 4; a++) for (let b = a+1; b < 4; b++) {
+      const fresh = await pageAt(origin, allowed), r = fresh.page;
+      try {
+        const surviving = [a,b].map(i => new URL(manifest.parts[i].targets[0].origin).origin);
+        const methods = [];
+        let limit = 2;
+        await r.route("**/*", route => {
+          const target = new URL(route.request().url()).origin;
+          if (target === origin) return route.continue();
+          methods.push(route.request().method());
+          return surviving.slice(0,limit).includes(target) ? route.continue() : route.abort();
+        });
+        await r.fill("#tracker-urls", "wss://rejected.example");
+        await r.locator('.workspace-nav a[href="#client-retrieve"]').click();
+        await r.fill("#saved-event-json",receiptBytes.toString());
+        await r.click("#verify-saved-event");
+        await status(r, "#check-result", "Unchecked");
+        assert.equal(methods.length,0);
+        await r.click("#check-pool");
+        await status(r, "#check-result", "2 of 4 parts verified");
+        const recorded = await r.textContent("#check-result");
+        assert.equal(await r.inputValue("#recovery-key-input"), "");
+        assert.ok(await r.isDisabled("#repair-pool"));
+        if (a === 0 && b === 1) {
+          // Stop synchronously so the first request cannot race the cancellation.
+          await r.evaluate(() => {
+            document.querySelector("#check-pool").click();
+            document.querySelector("#stop-check").click();
+          });
+          await status(r,"#retrieve-status","Check interrupted");
+          assert.equal(await r.textContent("#check-result"),recorded);
+          limit = 1;
+          await r.click("#check-pool");
+          await status(r,"#check-result","1 of 4 parts verified");
+          assert.match(await r.textContent("#check-result"),/Too few verified/);
+          limit = 2;
+        }
+        await r.fill("#recovery-key-input",key);
+        await r.click("#recover-now");
+        await status(r,"#retrieve-status","reconstructed ciphertext and AES-GCM");
+        const saved = r.waitForEvent("download");
+        await r.locator("#retrieve-links a").click();
+        assert.deepEqual(readFileSync(await (await saved).path()),source);
+        assert.ok(methods.every(method => method === "GET"));
+        assert.ok(await r.isDisabled("#fetch-swarm"));
+        assert.ok(!(await r.textContent("#resolved-facts")).includes("magnet:"));
+        await assertNoBrowserPersistence(r,fresh.context,"pair recovery");
+      } finally { await fresh.context.close(); }
+    }
+    console.log("PASS all six surviving pairs with read-only checks and signer-free byte recovery");
+  }
   if (quick) {
     const { acceptQuickPoolRecovery } = await import("./pool-quick-acceptance.mjs");
     await acceptQuickPoolRecovery({ root, binary, nodes, origin, allowed, publisher, browser,
@@ -228,10 +324,35 @@ try {
     const response = await fetch(`${part.targets[1].origin}${part.sha256}`);
     assert.equal(response.status, 200); assert.equal(hash(Buffer.from(await response.arrayBuffer())), part.sha256);
   }
+  await r.click("#check-pool");
+  await status(r, "#check-result", "4 of 4 parts verified");
   // Drop the parity nodes too: recovered data parts must now carry the file.
   for (const part of manifest.parts.slice(2)) await stop(nodes.find((node) => `${node.origin}/` === part.targets[0].origin).child);
   await r.fill("#recovery-key-input", key); await r.click("#fetch-blossom");
   await status(r, "#retrieve-status", "reconstructed ciphertext and AES-GCM");
+  if (!maximum) {
+    // The same original receipt, on a new device profile with neither the
+    // owner's signer nor any of the first recovery's in-memory state.
+    const second = await pageAt(origin, allowed);
+    const page = second.page;
+    try {
+      await page.locator('.workspace-nav a[href="#client-retrieve"]').click();
+      await page.fill("#saved-event-json", receiptBytes.toString());
+      await page.click("#verify-saved-event");
+      await status(page, "#check-result", "Unchecked");
+      assert.ok(second.requests.every(url => new URL(url).origin === origin));
+      await page.click("#check-pool");
+      await status(page, "#check-result", "2 of 4 parts verified");
+      assert.ok(await page.isDisabled("#repair-pool"));
+      await page.fill("#recovery-key-input", key);
+      await page.click("#recover-now");
+      await status(page, "#retrieve-status", "reconstructed ciphertext and AES-GCM");
+      const saving = page.waitForEvent("download");
+      await page.locator("#retrieve-links a").click();
+      assert.deepEqual(readFileSync(await (await saving).path()), source);
+      console.log("PASS second loss, same receipt and exact bytes from repaired parts in a fresh profile");
+    } finally { await second.context.close(); }
+  }
   // Add explicit replacements for the lost parity nodes, retaining all old
   // assignments in the newly signed receipt. New node origins are allowed only
   // after their selection here, never through implicit discovery.
@@ -250,6 +371,7 @@ try {
   const replacementReceipt = JSON.parse(replacementReceiptBytes.toString());
   const replacementManifest = JSON.parse(replacementReceipt.content);
   assert.notEqual(replacementReceipt.id, event.id);
+  assert.ok((await replacementSaving).suggestedFilename().includes(ref));
   for (let i = 0; i < 4; i++) assert.deepEqual(replacementManifest.parts[i].targets.slice(0, manifest.parts[i].targets.length), manifest.parts[i].targets);
   // Now only the two newly selected parity replacements need survive.
   for (const node of nodes) await stop(node.child);
@@ -263,7 +385,11 @@ try {
   writeFileSync(join(root, "replica-proof.bin"), source, { mode: 0o600 });
   await r.setInputFiles("#publish-file", join(root, "replica-proof.bin"));
   await r.click("#inspect-file"); await status(r, "#publish-status", "Encrypted transfer payload prepared");
-  await r.check("#key-saved-consent"); await r.check("#upload-consent"); await r.click("#upload-file");
+  await r.check("#key-saved-consent"); await r.click("#sign-receipt");
+  await signUntil(r, "#publish-status", "Private receipt ready");
+  await r.check("#upload-consent");
+  assert.ok(await r.isDisabled("#upload-file"));
+  await r.check("#receipt-saved"); await r.click("#upload-file");
   await signUntil(r, "#publish-status", "Requested layout verified");
   assert.match(await r.textContent("#publish-status"), /copies per part: 2/u);
   // An unrelated file selection revokes a pending pool-repair signature too.
@@ -415,6 +541,7 @@ process.stdout.write(JSON.stringify(finalizeEvent(request, new Uint8Array(32).fi
   assert.deepEqual(errors, []);
   process.stdout.write(`Browser ${browserName}; source ${source.length} bytes; native owner repair, exact signer refusal, restart, exclusive lock, repeated unattended loss/repair and expiry passed.\n`);
   process.stdout.write("Pool acceptance passed: six real local nodes plus two replacements, 2-of-4 erasure layout, external signatures, private receipt, no whole ciphertext on an initial node, fresh-browser parity-only recovery, wrong-key rejection, client repair to spares, signed replacement destinations and recovery after every original node stops, two-copy replicated UI mode, native receipt import, no relay/swarm/persistence, accessibility. The browser journey uses local processes; optional real-Tor owner-process results are reported separately. This does not establish independent physical custody.\n");
+  }
   }
   }
 } finally {

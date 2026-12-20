@@ -1,11 +1,11 @@
 /**
  * The one message the recipient page sends back to the sender: the file has
- * been handed to the browser to save. The channel that carried the share
+ * been confirmed by the person after checking their downloads. The channel that carried the share
  * details is kept open for it (foregather-transfer-reply/1, at most 1,024
  * bytes, before the session deadline). The bytes never vary and say nothing
  * about the file.
  */
-export const DOWNLOADED_REPLY = '{"v":1,"event":"downloaded"}';
+export const DOWNLOADED_REPLY = '{"v":2,"event":"save-confirmed"}';
 
 /** The part of the pairing flow this page uses once the share details are in. */
 export interface ReplyChannel {

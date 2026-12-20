@@ -1,0 +1,24 @@
+{
+  "tags": {
+    "mac": "v0.3.16-preview.2",
+    "other": "v0.3.16-preview.1"
+  },
+  "mac": {
+    "source": "e9c718652c05171734688cb70cae4297283367e3",
+    "evidence": "fd30512a04ed2984cb947ffad17427ff8bd66cd0941e3b5f9a9497f36bbfa79f",
+    "files": {
+      "Wildbloom.Node_0.3.16_aarch64-signed.dmg": "ae9e5368777418efd7663e0b039f0a23e0892c799b5e00baa585e88ca16cc9f7",
+      "Wildbloom.Node_0.3.16_x64-signed.dmg": "a13fa84823a7a947c80970fb395c968df4ef90dc259ab3e982b2e7561088ba02"
+    }
+  },
+  "other": {
+    "source": "e9c718652c05171734688cb70cae4297283367e3",
+    "evidence": "7434669478328beb5c58a1f0f9cf400d02dde45461e8de188bdb504378ad7cb9",
+    "files": {
+      "Wildbloom.Node-0.3.16-1.x86_64.rpm": "c0a4b8d0247e1764709529ab4711564c6909a1446eca5d343599a92859840884",
+      "Wildbloom.Node_0.3.16_amd64.deb": "19fe94c353ae1b89843760c0a05b9de0ab4ee38bdc1fa73aacc1a009d0843ee4",
+      "Wildbloom.Node_0.3.16_x64-setup.exe": "745bdbc511761d3eb03505d36d65b547eefc15138ebafd1558c0e512d7741a8a",
+      "Wildbloom.Node_0.3.16_x64_en-US.msi": "64bbc0cdd2af8d39f7abadee72e16cc4a7d7538adab88d5baf669838e53053b9"
+    }
+  }
+}

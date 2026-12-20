@@ -48,6 +48,8 @@ let savedFile: File | undefined;
 let objectUrl: string | undefined;
 let countdownTimer: ReturnType<typeof setInterval> | undefined;
 let announcedStep = 0;
+let confirmed = false;
+let replyTimer: ReturnType<typeof setTimeout> | undefined;
 
 // Element references that change without a full render.
 let wordsInput: HTMLInputElement | undefined;
@@ -186,7 +188,12 @@ function render(moveFocus: boolean): void {
       break;
     case "r18":
       addBody();
-      view.append(button(COPY.buttons.saveAgain, onSaveAgain));
+      if (!confirmed && replyFlow && room && room.session.expires > nowSeconds()) {
+        view.append(el("p", "muted", COPY.confirmNotice), button(COPY.buttons.confirm, confirmSaved));
+      } else {
+        view.append(el("p", "muted", confirmed ? COPY.confirmed : COPY.replyExpired));
+      }
+      view.append(button(COPY.buttons.saveAgain, onSaveAgain, "secondary"));
       break;
     case "r19":
     case "r21":
@@ -327,6 +334,7 @@ function onContinue(): void {
 const relay = createLiveRelayClient({ apiUrl: PAIRING_SERVICE, allowLoopbackHttp: allowsLoopbackHttp(PAIRING_SERVICE) });
 
 function closeReply(): void {
+  clearTimeout(replyTimer);
   replyFlow?.dispose();
   replyFlow = undefined;
 }
@@ -418,6 +426,11 @@ function onYes(): void {
       descriptor = parsed;
       flow = undefined;
       replyFlow = createDownloadedReply(active);
+      confirmed = false;
+      replyTimer = setTimeout(() => {
+        closeReply();
+        if (state.screen === "r18") render(false);
+      }, Math.max(0, (room!.session.expires - nowSeconds()) * 1000));
       dispatch({ type: "details", name: parsed.name, size: parsed.bytes });
     } catch (error) {
       active.dispose();
@@ -498,9 +511,8 @@ function onDownload(): void {
     }
     savedFile = file;
     if (saveFile()) {
-      dispatch({ type: "saved" });
-      announce(COPY.announce.saved);
-      tellSenderSaved();
+      dispatch({ type: "handed-off" });
+      announce(COPY.announce.saving);
     } else {
       dispatch({ type: "save-failed" });
     }
@@ -524,14 +536,18 @@ function saveFile(): boolean {
   }
 }
 
-/**
- * Called only once the file has been decrypted, matched its size and been
- * handed to the browser to save. Fire and forget: the screen never waits for
- * the sender, and a failed or late reply is not shown.
- */
-function tellSenderSaved(): void {
+// A download click cannot tell us whether the person kept the file.
+function confirmSaved(): void {
   const pending = replyFlow;
-  if (!pending) return;
+  if (confirmed || !pending || state.screen !== "r18" || !savedFile) return;
+  if (!room || room.session.expires <= nowSeconds()) {
+    closeReply();
+    render(true);
+    return;
+  }
+  confirmed = true;
+  clearTimeout(replyTimer);
+  render(true);
   void pending.send().then(() => {
     if (replyFlow === pending) replyFlow = undefined;
   });
@@ -540,8 +556,7 @@ function tellSenderSaved(): void {
 function onSaveAgain(): void {
   if (saveFile()) {
     if (state.screen === "r23") dispatch({ type: "save-again" });
-    announce(COPY.announce.saved);
-    tellSenderSaved();
+    announce(COPY.announce.saving);
   } else {
     dispatch({ type: "save-failed" });
   }
@@ -580,7 +595,18 @@ async function start(): Promise<void> {
   window.addEventListener("offline", () => dispatch({ type: "online", online: false }));
   window.addEventListener("pagehide", () => {
     stopFlow();
+    controller?.abort();
+    clearInterval(countdownTimer);
     if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = undefined;
+    savedFile = undefined;
+    descriptor = undefined;
+    secret = undefined;
+    room = undefined;
+    if (wordsInput) wordsInput.value = "";
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
   });
   dispatch({ type: "online", online: navigator.onLine });
   if (!supported()) {

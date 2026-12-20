@@ -229,3 +229,15 @@ footer p { margin: 0.45rem 0; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+#client .workspace-nav a { flex-direction: column; align-items: flex-start; padding: 1rem; gap: .25rem; }
+.workspace-nav strong { font: 500 1.4rem Georgia, serif; color: var(--moss); }
+.workspace-nav small { color: var(--muted); line-height: 1.4; }
+#pool-check, #check-history, #client-share, #receipt-step { overflow-wrap: anywhere; line-height: 1.55; }
+#check-result { color: var(--moss); font-weight: 600; }
+#check-locations, #check-history ul { padding-left: 1.2rem; }
+#check-locations li, #check-history li { padding-block: .3rem; }
+#client .facts dd { white-space: pre-wrap; }
+#client [hidden] { display: none !important; }
+
+#public-events { white-space: pre-wrap; overflow-wrap: anywhere; }
