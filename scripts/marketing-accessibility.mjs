@@ -75,7 +75,16 @@ export async function assertMarketingInteractionColours(page, assertAccessible) 
   for (const selector of ['.nav-client', '.hero-secondary', '.landing-hero .button-link', '.start-browser .button-link', '.button-link.secondary', '.download-link', '[data-demo-node][aria-pressed="false"]', '[data-demo-node][aria-pressed="true"]', '.faq-list summary']) {
     const target = page.locator(selector).first();
     await target.hover();
-    await page.waitForTimeout(180); // complete the authored 150ms colour transition
+    if (selector === '.button-link.secondary') {
+      const fades = await target.evaluate((link) => {
+        const style = getComputedStyle(link);
+        const times = style.transitionDuration.split(',').map(parseFloat);
+        return style.transitionProperty.split(',').some((property, i) =>
+          ['all', 'color', 'background', 'background-color'].includes(property.trim()) && times[i % times.length] > 0);
+      });
+      if (fades) throw new Error('The outlined link must swap text and background colours without fading.');
+    }
+    await page.waitForTimeout(180); // allow any other authored transitions to finish
     await assertAccessible(page, `Marketing hover ${selector}`);
     await page.mouse.move(0, 0);
     await page.keyboard.press('Tab');
