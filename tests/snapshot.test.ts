@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, mkdtemp, readFile, rename, rm, writeFile, copyFile, readdir, symlink } from "node:fs/promises";
 import { join } from "node:path";
@@ -255,10 +256,14 @@ it("preserves filesystem lengths and offsets past 4 GiB on a sparse 5 GiB file",
   try {
     const path = join(root, "sparse");
     const size = 5 * 1024 ** 3;
-    const handle = await open(path, "wx", 0o600);
+    await writeFile(path, "", { flag: "wx", mode: 0o600 });
+    // NTFS needs the sparse flag before extending the file. Otherwise the
+    // first tail write can cause the full 5 GiB gap to be zero-filled.
+    if (process.platform === "win32") execFileSync("fsutil.exe", ["sparse", "setflag", path], { timeout: 10_000 });
+    const handle = await open(path, "r+");
     try {
-      await handle.truncate(size);
-      await handle.write(Uint8Array.of(21, 22, 23), 0, 3, size - 3);
+      const { bytesWritten } = await handle.write(Uint8Array.of(21, 22, 23), 0, 3, size - 3);
+      expect(bytesWritten).toBe(3);
     } finally {
       await handle.close();
     }
@@ -271,4 +276,4 @@ it("preserves filesystem lengths and offsets past 4 GiB on a sparse 5 GiB file",
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-});
+}, 30_000);
