@@ -7,7 +7,7 @@ export async function assertContentReflow(page, label = "Marketing") {
     return elements.map((element) => element.getAttribute('style'));
   });
   try {
-    for (const width of [320, 375, 390, 420, 421, 520, 760, 768, 820, 959, 960, 961, 1000, 1001, 1024, 1280, 1440, 1920]) {
+    for (const width of [320, 375, 390, 420, 421, 520, 620, 621, 740, 741, 760, 768, 820, 959, 960, 961, 1000, 1001, 1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       for (const mode of ['normal', 'spacing', 'large', 'large-spacing']) {
         await page.evaluate(({ mode, originalStyles }) => {
@@ -72,7 +72,7 @@ export async function assertContentReflow(page, label = "Marketing") {
 export async function assertMarketingInteractionColours(page, assertAccessible) {
   // A broad body hover selector previously beat the light-on-dark hero rule.
   // Exercise every visual family, including the outlined package CTA.
-  for (const selector of ['.nav-client', '.hero-secondary', '.landing-hero .button-link', '.start-browser .button-link', '.button-link.secondary', '.download-link', '[data-demo-node][aria-pressed="false"]', '[data-demo-node][aria-pressed="true"]', '.faq-list summary']) {
+  for (const selector of ['.task-strip a', '#select-prompt', '#guide-task', '.nav-client', '.hero-secondary', '.landing-hero .button-link', '.start-browser .button-link', '.button-link.secondary', '.download-link', '[data-demo-node][aria-pressed="false"]', '[data-demo-node][aria-pressed="true"]', '.faq-list summary']) {
     const target = page.locator(selector).first();
     await target.hover();
     if (selector === '.button-link.secondary') {

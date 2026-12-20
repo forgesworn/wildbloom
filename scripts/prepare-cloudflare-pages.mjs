@@ -28,6 +28,9 @@ const headers = [
   ...securityHeaders,
   "/",
   "  Cache-Control: no-store",
+  "/llms.txt",
+  "  Content-Type: text/plain; charset=utf-8",
+  "  Cache-Control: no-store",
   "/index.html",
   "  Cache-Control: no-store",
   // Rules merge on Cloudflare Pages, so each pairing page detaches the global

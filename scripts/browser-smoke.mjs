@@ -319,7 +319,7 @@ async function assertOverviewOffersNoFileService(page) {
   // upload and download control stays in the client view until a visitor
   // explicitly opens it.
   const exposed = await page.evaluate(() => [
-    ...document.querySelectorAll("input, textarea, button:not([data-demo-node]):not(#play-recovery-film)"),
+    ...document.querySelectorAll("input, textarea, select:not(#guide-task), button:not([data-demo-node]):not(#play-recovery-film):not(#select-prompt)"),
   ].filter((control) => control.checkVisibility()).map((control) => control.id || control.tagName));
   if (exposed.length !== 0) throw new Error(`Overview exposed client controls: ${exposed.join(", ")}`);
   if (!(await page.locator("#client").isHidden())) throw new Error("Client view was visible on the overview.");
@@ -327,6 +327,24 @@ async function assertOverviewOffersNoFileService(page) {
 
 async function assertMarketingJourney(page, browserName) {
   const initialViewport = page.viewportSize();
+  await page.locator('.hero-actions a[href="#ai"]').click();
+  const picker = page.getByLabel("What do you want to do?");
+  const prompt = page.locator("#guide-prompt");
+  const prompts = new Set();
+  const guide = page.locator('#ai a[href="./llms.txt"]');
+  if (await guide.count() !== 1) throw new Error("Missing public guide link.");
+  for (const goal of ["recover", "node", "share", "publish", "build", "keep"]) {
+    await picker.selectOption(goal);
+    const request = await prompt.textContent();
+    if (!request.startsWith("Read https://wildbloom.forgesworn.dev/llms.txt") ||
+        !request.includes("https://github.com/forgesworn/wildbloom") ||
+        !request.endsWith("Never ask for private data or take actions for me.")) throw new Error(`Unsafe assistant prompt for ${goal}.`);
+    prompts.add(request);
+    await page.locator("#select-prompt").focus();
+    await page.keyboard.press("Enter");
+    if (await page.evaluate(() => window.getSelection()?.toString()) !== request) throw new Error(`Failed to select the ${goal} prompt.`);
+  }
+  if (prompts.size !== 6) throw new Error("Assistant prompts lost their task-specific guidance.");
   const film = page.locator("#recovery-film");
   if (await film.getAttribute("src")) throw new Error("The marketing film was attached before playback consent.");
   if (await page.evaluate(() => performance.getEntriesByType("resource").some((entry) => new URL(entry.name).pathname.endsWith(".mp4")))) throw new Error("The marketing film downloaded before playback consent.");
@@ -747,7 +765,19 @@ try {
   await assertAccessible(page, "Overview page");
   await assertMarketingJourney(page, browserName);
   if (remoteRequests.length || browserSockets.length || nip07PublicKeyCalls || nip07SignatureCalls) throw new Error("Marketing interaction contacted a remote service or signer.");
-  await page.locator(".hero-actions").getByRole("link", { name: "Open the client" }).click();
+  for (const [route, heading] of [["keep", "connection"], ["share", "share"], ["public", "connection"], ["retrieve", "retrieve"]]) {
+    await page.locator(`.task-strip a[href="#client-${route}"]`).click();
+    await page.waitForFunction((id) => document.activeElement?.id === id, `${heading}-heading`);
+    if (route === "keep" || route === "public") {
+      const expected = route === "keep" ? "erasure" : "single";
+      if (await page.inputValue("#storage-mode") !== expected) throw new Error(`Incorrect storage mode on ${route}.`);
+    }
+    if (route === "retrieve") await page.locator("#saved-recovery[open]").waitFor({ state: "visible" });
+    await page.locator(".wordmark").click();
+    await page.locator("#overview").waitFor({ state: "visible" });
+  }
+  if (remoteRequests.length || browserSockets.length || nip07PublicKeyCalls || nip07SignatureCalls) throw new Error("A task link contacted a remote service or signer.");
+  await page.locator(".nav-client").click();
   await assertClientViewShown(page);
   // Task links are local navigation, keep entered setup and move keyboard focus.
   await page.locator("#blossom-server").fill("https://example.com");

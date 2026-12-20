@@ -9,6 +9,17 @@ same file through three existing protocols: Nostr for signed discovery,
 Blossom for content-addressed HTTP delivery, and BitTorrent/WebTorrent for peer
 delivery. It is interoperability work, not a new storage network.
 
+## Helping someone use Wildbloom
+
+Start with the [assistant guide](docs/AI-GUIDE.md) and
+[public entry point](public/llms.txt). Keep the user’s files, keys,
+receipts, invitations and signer data out of chat. A request for guidance
+does not authorise operations. Match control labels to the current client
+and download recommendations to [the reviewed record](docs/node-previews.json).
+Run `npm test -- tests/project-guide.test.mjs` after changing those routes
+or instructions. The homepage prepares public prompts locally and never
+reads the client, writes the clipboard or contacts a model.
+
 ## Commands
 
 - `npm run check`: runs, in order and stopping at the first failure,
@@ -42,7 +53,7 @@ flags as `npm run <script> -- <flags>`.
 | --- | --- | --- |
 | `dev` | Vite development server | nothing |
 | `build` | `tsc --noEmit` then `vite build` into `dist/` | nothing |
-| `build:cloudflare` | `build`, then writes `dist/_headers` and `dist/healthz` for Cloudflare Pages | refuses to overwrite either file, so start from a fresh build |
+| `build:cloudflare` | `build`, then writes `dist/_headers`, `dist/_redirects` and `dist/healthz` for Cloudflare Pages | refuses to overwrite existing hosting files, so start from a fresh build |
 | `preview` | Vite preview of `dist/`; not the production server or its headers | a build |
 | `serve:production` | loopback static server with production headers, `/healthz` and a bounded startup snapshot | a build; flags `--host`, `--port`; `WILDBLOOM_ALLOWED_HOSTS` (comma-separated hostnames, default `localhost,127.0.0.1,<host>`) |
 | `release:evidence` | emits release evidence JSON (source commit, lock hash, build hash, per-file SHA-256 and length) | a build, a git checkout and npm; flags `--require-clean`, `--output <path>`; `--output` refuses an existing file and any path inside `dist/` |

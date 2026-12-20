@@ -12,7 +12,7 @@ for (const node of demoNodes) {
     demoResult.dataset.recoverable = String(available >= 2);
     const heading = demoResult.querySelector("strong");
     const description = demoResult.querySelector("span");
-    if (heading) heading.textContent = available >= 2 ? "Your file can come home." : "Not enough parts to recover.";
+    if (heading) heading.textContent = available >= 2 ? "You can recover the photo." : "Not enough parts to recover.";
     if (description) description.textContent = `${available} ${available === 1 ? "part" : "parts"} available. ${available >= 2 ? "Enough to recover." : `Bring ${2 - available} ${available === 1 ? "node" : "nodes"} back online.`}`;
   });
 }
@@ -45,4 +45,39 @@ if (film && playFilm && filmStatus) {
     if (document.hidden) film.pause();
   };
   document.addEventListener("visibilitychange", pauseWhenLeaving);
+}
+
+// Pick only from public, authored instructions. Never interpolate the address,
+// client inputs or session state. Clipboard permissions stay disabled.
+const task = document.querySelector<HTMLSelectElement>("#guide-task");
+const promptText = document.getElementById("guide-prompt");
+const selectPrompt = document.querySelector<HTMLButtonElement>("#select-prompt");
+const promptStatus = document.getElementById("prompt-status");
+if (task && promptText && selectPrompt && promptStatus) {
+  const first = promptText.textContent;
+  const instructions = new Map([
+    ["recover", "Walk me through recovering a file. Ask which type of record I have, without seeing it. Start with local checks."],
+    ["node", "Help me decide whether to run Wildbloom Node. Ask about my operating system and storage first. Explain installer checks and how to test a restore."],
+    ["share", "Help me send one file privately. Ask which device has the file and whether we can both be online. Explain Drop and the word checks."],
+    ["publish", "Explain what publishing a file reveals. Compare it with a private transfer before suggesting any steps."],
+    ["build", "Help me build the browser client locally. Ask about my system first. Check the pinned tools and suggest the smallest useful test."],
+  ]);
+  const showPrompt = () => {
+    const request = instructions.get(task.value);
+    promptText.textContent = request
+      ? `Read https://wildbloom.forgesworn.dev/llms.txt for https://github.com/forgesworn/wildbloom. ${request} Guide me one step at a time. Never ask for private data or take actions for me.`
+      : first;
+    promptStatus.textContent = "Copy this text into your AI assistant.";
+  };
+  task.addEventListener("change", showPrompt);
+  showPrompt();
+  selectPrompt.hidden = false;
+  selectPrompt.addEventListener("click", () => {
+    promptText.focus({ preventScroll: true });
+    const selection = window.getSelection();
+    selection?.selectAllChildren(promptText);
+    promptStatus.textContent = selection?.toString() === promptText.textContent
+      ? "Text selected. Choose Copy or press Ctrl+C (⌘C on Mac), then paste into your assistant."
+      : "Highlight the prompt above, then choose Copy.";
+  });
 }

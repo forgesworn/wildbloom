@@ -58,6 +58,7 @@ if (allowedHosts.size === 0) throw new Error("Production Host allowlist must nam
 
 const contentTypes = new Map([
   [".css", "text/css; charset=utf-8"],
+  [".txt", "text/plain; charset=utf-8"],
   [".html", "text/html; charset=utf-8"],
   [".js", "text/javascript; charset=utf-8"],
   [".mp4", "video/mp4"],

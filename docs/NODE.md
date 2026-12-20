@@ -1,7 +1,7 @@
 # Wildbloom Node
 
 [Wildbloom Node](https://github.com/forgesworn/wildbloom-node) is the native,
-self-hosted half of the Wildbloom idea. The browser encrypts and signs. The node
+self-hosted half of the Wildbloom idea. The browser encrypts and asks the user’s signer for approval. The node
 stores the resulting Blossom blob on the operator's disk and serves it through
 operator-managed HTTPS or, when selected, a stable Tor v3 onion.
 
@@ -19,8 +19,8 @@ The node binds to loopback by default.  Tor is optional.  In Tor mode it
 supplies the inbound onion route and an internal outbound path for replication,
 so the operator does not open a firewall port or configure NAT.  In direct mode
 the node does not start Tor; local use works immediately, while remote
-reachability requires an operator-owned HTTPS reverse proxy.  There is no
-WebRTC, STUN or TURN in either node path.
+reachability requires an operator-owned HTTPS reverse proxy.  Blossom storage uses HTTP. The separate direct send feature in Drop
+can use WebRTC with explicitly invited STUN or TURN services.
 
 For the browser's ordinary direct profile, enter the node's HTTPS URL as the
 Blossom server.  Direct clients and infrastructure see normal network metadata.
@@ -58,7 +58,7 @@ threshold-recoverable parts assigned to approved nodes. The signed private
 receipt records the layout and destinations; the recovery key remains separate.
 See [pool storage](POOL-STORAGE.md) for the recovery and trust boundaries.
 
-The [0.3.3 desktop preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.3-preview.1)
+The [desktop preview](../README.md#wildbloom-node)
 imports and validates receipts locally. It offers an explicit read-only check,
 per-part observations and owner-side automatic repair with a separate external
 signer, bounded resources and expiring authority. Repair reconstructs ciphertext
@@ -78,13 +78,15 @@ The [desktop guide](https://github.com/forgesworn/wildbloom-node/blob/main/docs/
 explains setup and limits. The [physical recovery checklist](https://github.com/forgesworn/wildbloom-node/blob/main/docs/PHYSICAL-POOL-ACCEPTANCE.md)
 is prepared but has not been performed across independent devices.
 
-The [signed Mac preview.2](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.3-preview.2)
-contains the same 0.3.3 application binaries with Developer ID signatures,
-Apple notarisation and stapled tickets for Apple Silicon and Intel. Checksums
-and signing evidence accompany the downloads. Gatekeeper and package checks
-passed on the development Mac; clean-machine install/upgrade and native Intel
-execution remain unverified. These are manual installs, not automatic updates.
-Windows and Linux packages remain in preview.1; Windows signing is outstanding.
+### Installing the desktop preview
+
+Use the [reviewed installer record](node-previews.json) for the per-platform
+release tags, filenames and SHA-256 values. The [installation evidence](PRODUCT-DELIVERY.md#public-release-on-20-december-2026)
+covers signed and notarised Mac images upgraded on hosted Apple Silicon and
+Intel runners. For Windows and Linux, the hosted installs exercised NSIS
+and Debian packages. MSI and RPM were built only. The Windows and Linux
+previews are unsigned. All updates are manual. Keep configuration and data
+backed up independently before updating.
 
 ## Why it still needs Nostr
 

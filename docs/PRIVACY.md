@@ -3,6 +3,18 @@
 Wildbloom separates content confidentiality from network-location privacy.
 Neither control implies the other.
 
+## Using an assistant
+
+The [AI guide](AI-GUIDE.md) is public documentation. The homepage offers
+prewritten prompts. Choosing a task and selecting its prompt work locally.
+No file, page address, receipt, form value or session data is added. The
+site neither reads nor writes the clipboard. Copying text may involve the
+operating system's clipboard history or sync. Pasting into an assistant
+shares that text with the service you choose. Share only the public prompt.
+Do not attach your screen, give an assistant control of your session or
+upload private recovery material. Following a documentation link makes
+an ordinary request to its host.
+
 ## Direct encrypted delivery
 
 The source content, filename and MIME type are encrypted locally before any
