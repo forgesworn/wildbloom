@@ -1,4 +1,4 @@
-# Recovery candidate — local evidence
+# Recovery and release evidence
 
 20 December 2026. [Product goal](PRODUCT-GOAL.md) ·
 [Rehearse a recovery](POOL-STORAGE.md) · [Folder trial](SNAPSHOTS.md) ·
@@ -11,7 +11,29 @@ signer, discovery relay, peer network or retained file. All the nodes
 were disposable processes on one machine. Independent custody and a
 first-time user's ability to recover unaided still need demonstration.
 
-## What was tested
+## Public release on 20 December 2026
+
+The [web deployment](https://github.com/forgesworn/wildbloom/actions/runs/50659746926)
+at `30609c8` includes the recovery changes and the hover contrast fix.
+An independent download from [the public site](https://wildbloom.forgesworn.dev/)
+matched all 15 files in the build record
+(`19f4a44ad772b22b66a21cd5397d8b9abbc49d475a32da485a3b26bab6b7e3dd`).
+This identifies the build before the installer links changed.
+
+The [Windows and Linux preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.1)
+includes Drop's save confirmation. The [installer workflow](https://github.com/forgesworn/wildbloom-node/actions/runs/50661319348)
+at `c2e891a` exercised the installed Windows NSIS and Linux Debian packages
+on hosted runners. It built the MSI and RPM without installing them.
+All four are unsigned manual installs. The [signed Mac preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.2)
+remains on 0.3.16 and predates the change to Drop.
+
+The `--latest` check downloaded all six public installers and compared
+their hashes with the [reviewed record](node-previews.json), GitHub
+digests, checksum lists and platform evidence, including Apple acceptance
+for the two Mac images. The review workflow flags changes for a person
+to check. See [the product goal](PRODUCT-GOAL.md) for outstanding trials.
+
+## What was tested locally
 
 | Component | Local revision or SHA-256 |
 | --- | --- |
@@ -113,13 +135,6 @@ desktop results below apply to the original candidate.
   reachable host candidates here. The default exposed a tunnel interface.
   The receiver samples time and byte count together to avoid counting
   automation delays as traffic bursts. Production permissions are unchanged.
-- The [reviewed preview record](node-previews.json) covers two macOS
-  installers from `v0.3.16-preview.2` and four unsigned Windows and Linux
-  packages from `v0.3.16-preview.1`. The local `--latest` check compared
-  the actual downloads against release digests, checksum lists and
-  platform evidence including Apple acceptance. The review workflow
-  flags drift for a person to review. These public previews predate
-  this candidate. Recheck the published links after authorised release.
 
 ## Large-file evidence
 
