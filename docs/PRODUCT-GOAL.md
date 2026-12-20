@@ -98,11 +98,11 @@ is separate.
 ### Keep the installation route current
 
 - [x] Use one reviewed, platform-specific release record for the site and
-  README. At the baseline they point to 0.3.5 and 0.3.3 while Node has
-  0.3.16 previews. Have release automation propose updates and flag drift.
+  README. Have release automation propose updates and flag drift.
   Check the actual assets, hashes, signing evidence and preview labels
   for each platform. Keep this check out of page load.
-- [ ] Verify the public links after an authorised release.
+- [x] Verify the [public downloads](PRODUCT-DELIVERY.md#public-release-on-20-december-2026)
+  after an authorised release. Repeat the check whenever a platform changes.
 
 ## Milestone 1 — keep a file privately and practise getting it back
 
