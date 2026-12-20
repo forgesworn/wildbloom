@@ -265,6 +265,9 @@ body:has(#overview:not([hidden])) .landing-hero :where(a):focus-visible { outlin
 }
 @media (prefers-reduced-motion: no-preference) {
   #overview a, .demo-nodes button { transition: background-color 150ms ease, color 150ms ease, transform 150ms ease; }
+  /* The outlined link swaps light and dark. Interpolating both colours
+     makes the label disappear halfway through hover and mouse-out. */
+  #overview .button-link.secondary { transition: none; }
 }
 @media (forced-colors: active) {
   body:has(#overview:not([hidden])) { color: CanvasText; background: Canvas; --ink: CanvasText; --moss: LinkText; --muted: CanvasText; --line: CanvasText; }
