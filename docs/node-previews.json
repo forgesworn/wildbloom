@@ -1,14 +1,14 @@
 {
   "tags": {
-    "mac": "v0.3.16-preview.2",
+    "mac": "v0.3.17-preview.2",
     "other": "v0.3.17-preview.1"
   },
   "mac": {
-    "source": "e9c718652c05171734688cb70cae4297283367e3",
-    "evidence": "fd30512a04ed2984cb947ffad17427ff8bd66cd0941e3b5f9a9497f36bbfa79f",
+    "source": "c2e891a03fd5634ac46325cbbc937828f8888da0",
+    "evidence": "b901550f17fc8941337a3e0d130cbd4374ecc69dfc4af2cbfc4a1ef232e56e35",
     "files": {
-      "Wildbloom.Node_0.3.16_aarch64-signed.dmg": "ae9e5368777418efd7663e0b039f0a23e0892c799b5e00baa585e88ca16cc9f7",
-      "Wildbloom.Node_0.3.16_x64-signed.dmg": "a13fa84823a7a947c80970fb395c968df4ef90dc259ab3e982b2e7561088ba02"
+      "Wildbloom.Node_0.3.17_aarch64-signed.dmg": "6f2487389b06004046c70b39fe6e94cffb8ef5fc1a10ba02d2736e3911746e8b",
+      "Wildbloom.Node_0.3.17_x64-signed.dmg": "e1f015f8398ea90489a22a9e9b6a1b989c9c7a188ac910508fc5c4fb290b8d1e"
     }
   },
   "other": {

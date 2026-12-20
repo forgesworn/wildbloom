@@ -34,7 +34,7 @@ No payment or audit data is published with file events. The browser features are
 Wildbloom Node desktop downloads are available as previews.
 
 <!-- node-previews -->
-[macOS 0.3.16 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.2) (signed and notarised) and
+[macOS 0.3.17 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.2) (signed and notarised) and
 [Windows and Linux 0.3.17 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.1) (unsigned)
 <!-- end-node-previews -->
 
