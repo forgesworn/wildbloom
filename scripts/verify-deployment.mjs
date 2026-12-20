@@ -190,6 +190,17 @@ export async function verifyDeployment(originInput, evidence, options = {}) {
     label: "Deployment index HEAD",
   });
 
+  const guide = validatedEvidence.files.find((file) => file.path === "llms.txt");
+  expect(guide, "Release evidence does not contain llms.txt.");
+  const guideRequest = {
+    expectedBytes: guide.bytes,
+    expectedCacheControl: "no-store",
+    expectedContentType: "text/plain; charset=utf-8",
+    requireContentLength: false,
+  };
+  await requestExact(`${origin}/llms.txt`, { ...guideRequest, expectedHash: guide.sha256, label: "Deployment AI guide" });
+  await requestExact(`${origin}/llms.txt`, { ...guideRequest, method: "HEAD", label: "Deployment AI guide HEAD" });
+
   // The pairing pages are the only documents with their own policy ('wasm-unsafe-eval'), and /send alone may keep the screen on.
   const recipient = validatedEvidence.files.find((file) => file.path === "get.html");
   expect(recipient, "Release evidence does not contain get.html.");

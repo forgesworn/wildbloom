@@ -1,6 +1,6 @@
 # External signing handoff
 
-External mode supports publication without installing a signer extension in
+External mode supports private storage and publication without installing a signer extension in
 the Wildbloom browser. It is a manual custody boundary, not a remote-signer
 protocol and not an anonymity guarantee.
 
@@ -12,12 +12,27 @@ return the complete canonical signed event containing only `id`, `pubkey`,
 `sig` and those four unchanged fields. The public key entered in Wildbloom must
 match the returned event.
 
-Never enter an `nsec`, hexadecimal private key or recovery key into Wildbloom.
+Never enter an `nsec` or hexadecimal private signing key into Wildbloom.
+A file recovery key belongs only in the recovery field, never in a signer
+request or response.
 Do not use a signing tool that silently rewrites timestamps, tags, content or
 event kinds. Wildbloom rejects those changes even when their signature is
 cryptographically valid.
 
+## Private storage
+
+Choose **Keep** and use **External signer handoff**. Confirm the signer's
+public key. Inspect the file, save its key separately, then choose **Sign
+private receipt**. Review the kind `30078` event including the approved
+destinations. Return only the exact signed event to Wildbloom, choose
+**Accept exact signature** and save your private receipt before approving
+upload. Each upload authorisation is separate. The signer and transfer
+medium see sensitive placement information. Keep the receipt private.
+See [pool storage](POOL-STORAGE.md#operator-journey).
+
 ## Ceremony
+
+The following steps apply to **Publish** with one Blossom server.
 
 1. Choose **External signer handoff**, enter only the signer's 64-character
    hexadecimal public key, and confirm it.
@@ -43,7 +58,7 @@ nothing.
 
 ## Privacy boundary
 
-The unsigned templates contain intended public metadata: blob hash, server,
+Publication templates can contain the blob hash, server,
 timestamps, event content and, when trackers are configured, torrent facts. The
 returned signed event also contains the public signing identity. The transfer
 medium and signer can observe or retain them. A networked signer can make its

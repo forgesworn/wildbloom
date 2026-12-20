@@ -166,7 +166,7 @@ try {
     assert.deepEqual(errors, []);
   } else {
   await p.fill("#tracker-urls", "wss://rejected.example");
-  await p.locator('a[href="#client-keep"]').first().click();
+  await p.locator('.workspace-nav a[href="#client-keep"]').click();
   await p.waitForFunction(() => document.querySelector("#storage-mode").value === "erasure");
   assert.equal(await p.inputValue("#tracker-urls"), "");
   assert.ok(await p.locator("#public-release").isHidden());

@@ -1,4 +1,40 @@
-# Marketing design review — 8 October 2026
+# Wildbloom website
+
+## Recovery and assistant guidance — 20 December 2026
+
+The homepage leads with a concrete loss and the two-of-four example.
+Keep, Recover, Share and Publish link directly to the matching browser
+tasks. The artwork is an original local SVG. The assistant section
+offers six public prompts, the [plain-text entry point](../public/llms.txt)
+and an [assistant guide](AI-GUIDE.md). The person chooses whether to take
+text out of the page. The browser client remains a separate view.
+
+### Review checklist
+
+Use a production build with the repository headers. Open `/` in a fresh
+browser without a signer. Use only disposable test data.
+
+- Check the headline, illustration, actions and task links at phone,
+  tablet and desktop widths. Navigate with the keyboard and zoom in.
+- Follow **Get started with AI**. Change the task, select the prompt,
+  copy it manually and paste into a local text editor. Expect only the
+  public request and project links. No client values, external requests,
+  clipboard permission or account should be involved.
+- Open **Read the AI guide**. Expect plain text, the correct project
+  links and no request for a private record.
+- Use **How it works**. Turn off one of the two online nodes and
+  restore it. Expect the explanation to change at the threshold.
+- Follow each task. Keep opens private pool setup, Recover opens local
+  record verification, Share explains Drop and Publish starts a new
+  public operation. No task should start an upload or contact a signer.
+- Compare Downloads and the README with [the installer record](node-previews.json).
+  Check manual install and platform-specific signing labels.
+
+The smoke test exercises task navigation, prompt selection, accessibility,
+reflow and the local example. Manual assistive-technology acceptance is
+tracked in [Accessibility](ACCESSIBILITY.md).
+
+## Historical marketing design review — 8 October 2026
 
 ## Problem and intended journey
 

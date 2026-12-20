@@ -65,6 +65,7 @@ function releaseEvidence() {
     { path: "assets/app-abcdefgh.js", bytes: 3, sha256: sha256("app") },
     { path: "get.html", bytes: 3, sha256: sha256("get") },
     { path: "index.html", bytes: 5, sha256: sha256("index") },
+    { path: "llms.txt", bytes: 5, sha256: sha256("guide") },
     { path: "send.html", bytes: 4, sha256: sha256("send") },
   ];
   return {
@@ -81,6 +82,8 @@ function releaseEvidence() {
 function stubExactEdge({
   headContentLength,
   indexGetContentLength,
+  guideBody = "guide",
+  guideType = "text/plain; charset=utf-8",
   javascriptContentType = "application/javascript",
   missingAssetCacheControl = "no-store",
   omitIndexGetContentLength = false,
@@ -103,6 +106,10 @@ function stubExactEdge({
       body = "index";
       cacheControl = missingAssetCacheControl;
       contentType = "text/html; charset=utf-8";
+    } else if (url.endsWith("/llms.txt")) {
+      body = guideBody;
+      cacheControl = "no-store";
+      contentType = guideType;
     } else if (url.endsWith("/get")) {
       body = "get";
       cacheControl = "no-store";
@@ -308,6 +315,13 @@ describe("deployed security-header validation", () => {
   it("still rejects a false HEAD Content-Length when one is supplied", async () => {
     stubExactEdge({ headContentLength: 999 });
     await expect(verifyDeployment("https://wildbloom.example", releaseEvidence())).rejects.toThrow(/Content-Length/u);
+  });
+
+  it("rejects an HTML fallback or different text at the public assistant URL", async () => {
+    stubExactEdge({ guideType: "text/html; charset=utf-8" });
+    await expect(verifyDeployment("https://wildbloom.example", releaseEvidence())).rejects.toThrow(/MIME type/u);
+    stubExactEdge({ guideBody: "stale" });
+    await expect(verifyDeployment("https://wildbloom.example", releaseEvidence())).rejects.toThrow(/Deployment AI guide/u);
   });
 
   it("rejects an unsafe JavaScript MIME type", async () => {

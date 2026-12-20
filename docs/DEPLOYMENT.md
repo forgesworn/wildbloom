@@ -31,9 +31,9 @@ npm run build:cloudflare
 wrangler pages deploy dist --project-name wildbloom --branch main
 ```
 
-`build:cloudflare` first validates the ordinary production build, then adds only
-`_headers` and `healthz`.  The header policy is generated from the same
-`http-security.mjs` constants as the loopback production server.  Those two
+`build:cloudflare` first validates the ordinary production build, then adds
+`_headers`, `_redirects` and `healthz`.  The header policy is generated from the same
+`http-security.mjs` constants as the loopback production server.  Those three
 hosting files are deliberately not part of the application release evidence;
 the verifier hashes the actual browser assets and checks the live edge headers
 and health response separately.
@@ -52,10 +52,19 @@ bytes and edge policy at `WILDBLOOM_PRODUCTION_ORIGIN`.  See
 [`OPERATIONS.md`](OPERATIONS.md) for required secrets, variables, rollout and
 rollback.
 
-The production server exposes `/healthz`, serves only `index.html` and
-eight-character content-hashed JavaScript and CSS assets, rejects source maps
-and symbolic links, accepts only `GET` and `HEAD`, applies no-store to HTML,
-health and error responses, and applies immutable caching to hashed assets.
+The production server exposes `/healthz`, the browser client at `/`, the
+pairing pages at `/get` and `/send`, and the public AI guide at `/llms.txt`.
+The guide is exactly [public/llms.txt](../public/llms.txt), served as
+`text/plain; charset=utf-8` with the main security headers. Release
+evidence and the deployment verifier cover its bytes and cache policy.
+A missing guide, an HTML fallback or a different digest fails verification.
+The verifier for a previous release belongs to that checkout.
+
+Only JavaScript, CSS, WebAssembly, PNG and MP4 assets with the reviewed
+eight-character hash suffix are accepted under `/assets/`. The server
+rejects source maps and symbolic links, accepts only `GET` and `HEAD`,
+applies no-store to documents, health and error responses, and applies
+immutable caching to hashed assets.
 It validates the complete build before listening, so `/healthz` cannot report
 ready for a missing or malformed build. Unknown or repeated command-line
 options fail closed. The Host allowlist accepts hostnames only; ports, paths,
