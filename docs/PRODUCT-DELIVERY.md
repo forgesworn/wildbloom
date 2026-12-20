@@ -24,8 +24,15 @@ The [Windows and Linux preview](https://github.com/forgesworn/wildbloom-node/rel
 includes Drop's save confirmation. The [installer workflow](https://github.com/forgesworn/wildbloom-node/actions/runs/50661319348)
 at `c2e891a` exercised the installed Windows NSIS and Linux Debian packages
 on hosted runners. It built the MSI and RPM without installing them.
-All four are unsigned manual installs. The [signed Mac preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.2)
-remains on 0.3.16 and predates the change to Drop.
+All four are unsigned manual installs.
+
+The [signed Mac 0.3.17 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.2)
+includes the same Drop change from `c2e891a`. Apple accepted the app and
+disk image for each architecture. The [installed upgrade checks](https://github.com/forgesworn/wildbloom-node/actions/runs/50675642736)
+verified the signed, stapled images by SHA-256. Fresh Apple Silicon and
+Intel runners upgraded from 0.3.3 to 0.3.17 and retained the operator's
+settings and onion identity after restart. These are manual installs.
+Physical Mac, login and reboot checks remain open.
 
 The `--latest` check downloaded all six public installers and compared
 their hashes with the [reviewed record](node-previews.json), GitHub
