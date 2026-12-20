@@ -2,7 +2,9 @@
 
 **Files that outlive their host.**
 
-**Needs:** A modern browser; Node.js 24 to build. The internet, a Blossom storage server and Nostr relays you choose, and a Nostr key via an extension or external signer. Lightning only for optional paid storage.
+Use a modern browser and Node.js 24 to build. Choose your own storage.
+Keeping a file requires a browser signer or an external signer. Recovery
+from a saved receipt needs neither a signer nor a discovery relay.
 
 Wildbloom is a local-first browser application that makes one file available
 through three existing protocols:
@@ -29,8 +31,13 @@ allowance on one explicitly chosen node. Signed Blossom server lists suggest
 nodes without contacting them; full-read audits verify current retrievability.
 No payment or audit data is published with file events. The browser features are
 [deployed and byte-verified](https://github.com/forgesworn/wildbloom/actions/runs/37600723199).
-The [signed Mac 0.3.5 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.5-preview.1)
-includes the opt-in daemon services; Windows and Linux downloads remain at 0.3.3.
+Wildbloom Node desktop downloads are available as previews.
+
+<!-- node-previews -->
+[macOS 0.3.16 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.2) (signed and notarised) and
+[Windows and Linux 0.3.16 preview](https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.1) (unsigned)
+<!-- end-node-previews -->
+
 Live wallet/issuer acceptance and physical multi-device custody remain separate.
 
 The hardened production-candidate browser build is deployed at
@@ -69,6 +76,22 @@ hash and size before local decryption. Save the signed file event as well as
 the separate recovery key to recover without relying on a discovery relay.
 The saved event can be verified locally in a fresh browser; only the explicit
 fetch contacts the chosen storage server.
+
+Choose **Keep** for [private storage](docs/POOL-STORAGE.md), **Recover**
+to check or practise restoring from a saved record, **Share** for Drop
+invitations, or **Publish** to prepare public discovery. Keep an independent
+backup. See the [product goal](docs/PRODUCT-GOAL.md) for acceptance evidence
+and the [snapshot trial](docs/SNAPSHOTS.md) for versioned folders.
+
+The installer links above and on the site come from
+[one reviewed record](docs/node-previews.json). The offline install policy
+checks both. The weekly preview workflow runs
+`node scripts/node-previews.mjs --latest` against the public Node releases.
+It downloads the installers, checks the published SHA-256 lists, asset
+digests and platform evidence and flags a change. Follow the printed
+`--propose` command locally to regenerate both surfaces for review. Run
+`node scripts/node-previews.mjs --verify` to recheck the pinned tags.
+These checks run outside the browser. They do not install or publish anything.
 
 ## Network profiles
 

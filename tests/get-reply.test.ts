@@ -20,10 +20,10 @@ function fakeChannel(reply: () => Promise<void> = async () => undefined): FakeCh
 }
 
 describe("downloaded reply", () => {
-  it("is the fixed v1 message, well inside the 1,024 byte limit", () => {
-    expect(DOWNLOADED_REPLY).toBe('{"v":1,"event":"downloaded"}');
-    expect(new TextEncoder().encode(DOWNLOADED_REPLY).byteLength).toBe(28);
-    expect(JSON.parse(DOWNLOADED_REPLY)).toEqual({ v: 1, event: "downloaded" });
+  it("is the fixed v2 message, well inside the 1,024 byte limit", () => {
+    expect(DOWNLOADED_REPLY).toBe('{"v":2,"event":"save-confirmed"}');
+    expect(new TextEncoder().encode(DOWNLOADED_REPLY).byteLength).toBe(32);
+    expect(JSON.parse(DOWNLOADED_REPLY)).toEqual({ v: 2, event: "save-confirmed" });
   });
 
   it("sends exactly those bytes once, then closes the channel", async () => {
@@ -31,7 +31,7 @@ describe("downloaded reply", () => {
     const reply = createDownloadedReply(channel);
     await reply.send();
     expect(channel.sent).toHaveLength(1);
-    expect(new TextDecoder().decode(channel.sent[0])).toBe('{"v":1,"event":"downloaded"}');
+    expect(new TextDecoder().decode(channel.sent[0])).toBe('{"v":2,"event":"save-confirmed"}');
     expect(channel.disposed).toBe(1);
   });
 

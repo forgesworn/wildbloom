@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": ".native-dist",
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["src/native/**/*.ts"]
+}

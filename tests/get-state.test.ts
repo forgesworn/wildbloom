@@ -26,7 +26,7 @@ describe("recipient state reducer", () => {
       { type: "download" },
       { type: "progress", received: 1_000 },
       { type: "checking" },
-      { type: "saved" },
+      { type: "handed-off" },
     ] as ViewEvent[]) {
       state = reduce(state, event);
       screens.push(state.screen);
@@ -89,7 +89,7 @@ describe("recipient state reducer", () => {
     const failed = run([{ type: "save-failed" }], checking);
     expect(failed.screen).toBe("r23");
     expect(run([{ type: "save-again" }], failed).screen).toBe("r18");
-    expect(run([{ type: "save-failed" }], run([{ type: "saved" }], checking)).screen).toBe("r23");
+    expect(run([{ type: "save-failed" }], run([{ type: "handed-off" }], checking)).screen).toBe("r23");
   });
 
   it("lets the link run out while words, pairing or check words are on screen, but not after the file is in hand", () => {
@@ -109,9 +109,9 @@ describe("recipient state reducer", () => {
   it("ignores events that do not apply to the current screen", () => {
     expect(run([{ type: "yes" }])).toBe(INITIAL_STATE);
     expect(run([{ type: "download" }])).toBe(INITIAL_STATE);
-    expect(run([{ type: "saved" }])).toBe(INITIAL_STATE);
+    expect(run([{ type: "handed-off" }])).toBe(INITIAL_STATE);
     expect(run([{ type: "wrong-words" }])).toBe(INITIAL_STATE);
-    const done = run([...toReady, { type: "download" }, { type: "checking" }, { type: "saved" }]);
+    const done = run([...toReady, { type: "download" }, { type: "checking" }, { type: "handed-off" }]);
     expect(run([{ type: "continue" }, { type: "paired", words: "x" }, { type: "no" }], done)).toBe(done);
   });
 });

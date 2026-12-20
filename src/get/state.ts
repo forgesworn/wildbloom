@@ -36,7 +36,7 @@ export type ViewEvent =
   | { readonly type: "download" }
   | { readonly type: "progress"; readonly received: number }
   | { readonly type: "checking" }
-  | { readonly type: "saved" }
+  | { readonly type: "handed-off" }
   | { readonly type: "save-failed" }
   | { readonly type: "save-again" }
   | { readonly type: "missing" }
@@ -105,7 +105,7 @@ export function reduce(state: ViewState, event: ViewEvent): ViewState {
       return at === "r16" ? { ...state, received: event.received } : state;
     case "checking":
       return at === "r16" ? go(state, "r17") : state;
-    case "saved":
+    case "handed-off":
       return at === "r17" ? go(state, "r18") : state;
     case "save-failed":
       return at === "r17" || at === "r18" || at === "r23" ? go(state, "r23") : state;

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { finalizeEvent, getPublicKey } from "nostr-tools/pure";
-import { extendPool, fetchPool, parsePoolNodes, poolTemplate, preparePool, preparePoolRepair, resolvePoolReceipt, signPool, uploadPool, validateManifest, type PoolManifest } from "../src/core/pool.js";
+import { checkPool, extendPool, fetchPool, parsePoolNodes, poolTemplate, preparePool, preparePoolRepair, resolvePoolReceipt, signPool, uploadPool, validateManifest, type PoolManifest } from "../src/core/pool.js";
 import type { SignerPort } from "../src/core/types.js";
 import { sha256Hex } from "../src/core/crypto.js";
+import { coverage, reference } from "../src/pool-health.js";
 
 // Deterministic throwaway test key used only with the injected signer; it is
 // never a real identity and never leaves the test process.
@@ -41,6 +42,33 @@ async function fixture(mode: "replicas" | "erasure" = "erasure") {
 }
 
 describe("private pool receipts, placement and recovery", () => {
+  it("counts complete copies separately and keeps the matching reference on replacement", async () => {
+    const f = await fixture("replicas");
+    await uploadPool(f.prepared, f.receipt, signer, owner, f.options);
+    const full = await checkPool(f.receipt, f.options);
+    expect(coverage(f.receipt, full)).toContain("2 of 2 copies verified");
+    expect(full.locations.filter(l => l.state === "verified")).toHaveLength(2);
+    expect(full.locations.filter(l => l.state === "unchecked")).toHaveLength(6);
+    f.offline.add(new URL(full.locations[0]!.origin).origin);
+    const partial = await checkPool(f.receipt, f.options);
+    expect(coverage(f.receipt, partial)).toContain("1 of 2 copies verified. You have enough to recover.");
+    expect(await sha256Hex(await fetchPool(f.receipt, f.options))).toEqual(f.receipt.manifest.payload.sha256);
+    const spare = extendPool(f.receipt.manifest, "1 https://spare.example new-group");
+    expect(reference(spare.payload.sha256)).toBe(reference(f.receipt.manifest.payload.sha256));
+  });
+
+  it("explains the remaining margin for each number of available parts", async () => {
+    const f = await fixture();
+    await uploadPool(f.prepared, f.receipt, signer, owner, f.options);
+    for (const [n, message] of ["Practise recovery", "lose 1 more part", "Save a copy now", "Too few", "Too few"].entries()) {
+      const result = await checkPool(f.receipt, f.options);
+      const summary = coverage(f.receipt, result);
+      expect(summary).toContain(`${4 - n} of 4 parts verified.`);
+      expect(summary).toContain(message);
+      for (const target of f.receipt.manifest.parts[n]?.targets ?? []) f.offline.add(new URL(target.origin).origin);
+    }
+  });
+
   it("allows large-part transfers beyond thirty seconds while honouring an explicit deadline", async () => {
     const f = await fixture();
     const large = structuredClone(f.receipt.manifest);
@@ -181,5 +209,39 @@ describe("private pool receipts, placement and recovery", () => {
     const f = await fixture("replicas");
     f.receipt.manifest.parts[0]!.sha256 = "a".repeat(64);
     expect(() => validateManifest(f.receipt.manifest, "direct")).toThrow(/hash/u);
+  });
+});
+
+describe("read-only storage checks", () => {
+  it("checks every part even after the threshold and distinguishes failures", async () => {
+    const f = await fixture();
+    await uploadPool(f.prepared, f.receipt, signer, owner, f.options);
+    const [a,b,c,d] = f.receipt.manifest.parts.map(part => new URL(part.targets[0]!.origin).origin);
+    f.corrupt.add(c!);
+    f.offline.add(d!);
+    f.fetchMock.mockClear();
+    const result = await checkPool(f.receipt,f.options);
+    expect(result).toMatchObject({ verified: [1,1,0,0], recoverable: true, protected: false });
+    expect(result.locations.map(row => row.state)).toEqual(["verified","unchecked","verified","unchecked","mismatched","missing","unreachable","missing"]);
+    expect(f.fetchMock.mock.calls.every(([,init]) => init?.method === "GET" && !init.headers)).toBe(true);
+    f.offline.add(b!);
+    expect(await checkPool(f.receipt,f.options)).toMatchObject({verified: [1,0,0,0], recoverable: false});
+    f.offline.clear(); f.corrupt.clear();
+    expect(await checkPool(f.receipt,f.options)).toMatchObject({protected: true});
+    expect(a).toBeTruthy();
+  });
+  it("counts replica groups, stops on cancellation and refuses changed receipts before any read", async () => {
+    const f = await fixture("replicas");
+    await uploadPool(f.prepared, f.receipt, signer, owner, f.options);
+    f.fetchMock.mockClear();
+    expect(await checkPool(f.receipt, f.options)).toMatchObject({verified:[2],protected:true});
+    f.offline.add(new URL(f.receipt.manifest.parts[0]!.targets[0]!.origin).origin);
+    expect(await checkPool(f.receipt, f.options)).toMatchObject({verified:[1],recoverable:true,protected:false});
+    f.fetchMock.mockClear();
+    const controller = new AbortController();
+    await expect(checkPool(f.receipt,{...f.options,signal:controller.signal, progress:()=>controller.abort()})).rejects.toThrow();
+    f.receipt.manifest.parts[0]!.targets[0]!.weight++;
+    await expect(checkPool(f.receipt, f.options)).rejects.toThrow();
+    expect(f.fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,25 @@ it can leave production-candidate status. This brief defines a bounded,
 reproducible engagement which a reviewer can quote and execute without gaining
 signing credentials or production write access.
 
+## Candidate additions for independent retest
+
+The [recovery candidate](PRODUCT-GOAL.md) extends the shipped baseline below.
+Freeze the browser and Node commits together before commissioning the review.
+Include the private task switch, pre-upload receipt custody, session clearing,
+read-only storage check and narrower immediate recovery. Verify the exact
+metadata offered to the publishing signer against the preview. Exercise
+both generations of Get and Drop. Early deletion requires an authenticated
+version 2 save confirmation. Check the actual temporary blob and the
+independent owner copy when the browser cancels, closes or loses the reply.
+
+Review the [snapshot trial](SNAPSHOTS.md) separately before distributing a
+native client. Include inventory recovery, version selection, endpoint
+approval, external JSON hand-off, local file permissions and interruption
+during preparation, storage and restore. Recheck the public manifest against
+restored bytes without disclosing private destinations. Record exact retest
+revisions for every finding. Local acceptance does not establish independent
+review or authority to ship.
+
 ## Review baseline
 
 The shipped baseline for scoping this engagement is:

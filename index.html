@@ -150,10 +150,12 @@
           <div class="section-heading"><p class="section-kicker">05 / Make it yours</p><h2 id="install-heading">Start in a browser.<br />Put down your own roots.</h2><p>Wildbloom is the browser client. Wildbloom Node is the home for your encrypted bytes. Use them together, or bring an existing Blossom server.</p></div>
           <div class="start-grid">
             <article class="start-browser"><span class="start-label">01 / USE THE CLIENT</span><h3>No install.<br />No Wildbloom account.</h3><p>Bring a trusted storage node and Nostr signer. Source files up to 256 MiB. This website does not store your files.</p><a class="button-link" href="#client">Open the client <span aria-hidden="true">↗</span></a><a class="start-recover" href="#client-retrieve">Already have a receipt? Recover a file →</a></article>
-            <article><span class="start-label">02 / RUN A NODE</span><h3>A home for<br />encrypted bytes.</h3><p>A desktop tray app with storage, pool health and owner repair controls. Use your HTTPS setup or optional Tor.</p><a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.5-preview.1" rel="noreferrer"><span>macOS <small>0.3.5 preview · signed &amp; notarised</small></span><span aria-hidden="true">↗</span></a><a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.3-preview.1" rel="noreferrer"><span>Windows &amp; Linux <small>0.3.3 preview · Windows unsigned</small></span><span aria-hidden="true">↗</span></a></article>
+            <article><span class="start-label">02 / RUN A NODE</span><h3>A home for<br />encrypted bytes.</h3><p>A desktop tray app with storage, pool health and owner repair controls. Use your HTTPS setup or optional Tor.</p><!-- node-previews -->
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.2" rel="noreferrer"><span>macOS <small>0.3.16 preview · signed and notarised</small></span><span aria-hidden="true">↗</span></a><a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.16-preview.1" rel="noreferrer"><span>Windows and Linux <small>0.3.16 preview · unsigned</small></span><span aria-hidden="true">↗</span></a>
+<!-- end-node-previews --></article>
           </div>
           <div class="archipelago-banner"><div><p class="section-kicker">Already running Archipelago?</p><h3>Your node. Both apps. One place.</h3><p>Wildbloom uploads default to your Archipelago node. Keep it for yourself, or opt in to sell a bounded share: you choose the capacity, price, term, grace, refund terms and payment receiver. New LNURLcash seller setups use the reference mint; Moneyer remains a test and development option.</p></div><a class="button-link secondary" href="https://github.com/forgesworn/archipelago-apps" rel="noreferrer">Get the packages <span aria-hidden="true">↗</span></a></div>
-          <p class="release-note">Mac 0.3.5 includes optional checkout and storage audits; Windows and Linux downloads are the earlier 0.3.3 preview. Trusted automatic updates remain open. <a href="https://github.com/forgesworn/wildbloom-node#install-and-run" rel="noreferrer">Prefer to build from source? ↗</a></p>
+          <p class="release-note">Node includes optional checkout and storage audits. Trusted automatic updates remain open. <a href="https://github.com/forgesworn/wildbloom-node#install-and-run" rel="noreferrer">Prefer to build from source? ↗</a></p>
         </section>
 
         <section id="questions" class="marketing-section faq-section" aria-labelledby="questions-heading">
@@ -173,7 +175,7 @@
       <div id="client" hidden>
       <header class="tool-intro">
         <p class="section-kicker">Browser client</p>
-        <h1 id="client-heading" tabindex="-1">Publish or retrieve a file</h1>
+        <h1 id="client-heading" tabindex="-1">What would you like to do?</h1>
         <p class="byo-notice">
           <strong>This site stores nothing.</strong> Files go from your browser
           to storage you choose. Bring a trusted Blossom server or
@@ -182,28 +184,34 @@
         </p>
         <p class="boundary">
           Files are encrypted locally by default. Signing keys stay in your
-          browser signer or external signer; never paste a private key here.
+          browser signer or external signer. Never paste a private key here.
           Connections and public events still reveal metadata. Each network action needs your go-ahead.
         </p>
       </header>
 
       <nav class="workspace-nav" aria-label="Client tasks">
-        <a href="#client-setup"><span>01</span> Set up</a>
-        <a href="#client-publish"><span>02</span> Publish</a>
-        <a href="#client-retrieve"><span>03</span> Recover</a>
-        <a href="#client-services"><span>+</span> Node services</a>
+        <a href="#client-keep"><strong>Keep</strong><small>Store a private file</small></a>
+        <a href="#client-share"><strong>Share</strong><small>Send to one person</small></a>
+        <a href="#client-public"><strong>Publish</strong><small>Prepare a public record</small></a>
+        <a href="#client-retrieve"><strong>Recover</strong><small>Check or restore a file</small></a>
       </nav>
       <div class="workspace-guide">
-        <p><strong>Publishing?</strong> Choose your storage, connect a signer, then prepare your file.</p>
-        <p><strong>Recovering?</strong> <a href="#client-retrieve">Start with your saved event or receipt.</a> Ordinary file recovery needs no signer.</p>
+        <p>Save your receipt and key before switching. Keep, Share and Publish clear the current file.</p>
+        <p><a href="#client-setup">Advanced setup</a> · <a href="#client-services">Node services</a></p>
       </div>
+      <section id="client-share" class="panel" aria-labelledby="share-heading" hidden>
+        <h2 id="share-heading" tabindex="-1">Share with one person</h2>
+        <p>In Wildbloom Drop on your computer, choose Share on a file. Send the link and read the four words to the person separately. Compare the three check words together. A temporary copy stays on your chosen storage until its expiry, an earlier stop or a confirmed save under your settings.</p>
+        <p>To send from a phone without storing a copy on a server, choose Receive a file in Drop. Open its invitation on the phone. Both people need to stay connected.</p>
+        <p>Already have an invitation? Open that link. Checking the words confirms this session. It does not give someone ongoing access. You cannot recall a copy or key they already have.</p>
+      </section>
 
       <section id="client-setup" class="panel" aria-labelledby="connection-heading">
         <div class="panel-heading">
           <span>01</span>
           <div>
-            <h2 id="connection-heading" tabindex="-1">Choose your infrastructure</h2>
-            <p>No endorsed defaults. You decide which services learn about the file.</p>
+            <h2 id="connection-heading" tabindex="-1">Choose where to store your file</h2>
+            <p id="audience-summary">You decide which services learn about the file.</p>
           </div>
         </div>
 
@@ -211,7 +219,7 @@
           <legend>Network profile</legend>
           <label class="profile-option">
             <input name="network-profile" type="radio" value="direct" checked />
-            <span><strong>Direct encrypted delivery</strong><small>Nostr and Blossom, with optional WebTorrent peers. Services and peers see your IP address.</small></span>
+            <span><strong>Direct encrypted delivery</strong><small id="direct-explanation">Nostr and Blossom, with optional WebTorrent peers. Services and peers see your IP address.</small></span>
           </label>
           <label class="profile-option">
             <input name="network-profile" type="radio" value="tor" />
@@ -235,12 +243,12 @@
             <option value="erasure">Split pool: recover from a threshold of parts</option>
           </select>
         </label>
-        <p id="storage-layout-summary" class="layout-summary" aria-live="polite">One node holds the encrypted file. Keep a separate backup: this layout has no redundancy.</p>
+        <p id="storage-layout-summary" class="layout-summary" aria-live="polite">One node holds the file. This layout has no redundancy. Keep a separate backup.</p>
         <div id="pool-settings" hidden>
           <label class="check"><input id="store-existing-envelope" type="checkbox" /><span>Store an already encrypted file, such as a Signet account collection. I have checked it in the app that made it and kept that app’s recovery words or key. Wildbloom will keep these exact bytes without adding another password.</span></label>
           <p class="privacy-boundary">Pool files are always encrypted. Split mode sends each node only one coded part; reconstruction and repair happen in your browser or an explicitly configured owner repair service. Operators may collude or fetch other parts if they learn their addresses. Encryption protects the contents. Keep the signed pool receipt privately alongside a separate recovery key; pool receipts are not published to relays or swarms.</p>
           <label>Pool nodes <small id="pool-nodes-hint">One URL, failure group and optional capacity weight per line. Nodes at the same site should share a group. Weights are relative allocations, not measured free space.</small>
-            <textarea id="pool-nodes" rows="5" maxlength="8192" placeholder="https://a.example site-a 1&#10;https://b.example site-b 1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no" aria-describedby="pool-nodes-hint pool-layout-help"></textarea>
+            <textarea id="pool-nodes" rows="5" maxlength="8192" placeholder="https://a.example site-a&#10;https://b.example site-b&#10;https://c.example site-c&#10;https://d.example site-d" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no" aria-describedby="pool-nodes-hint pool-layout-help"></textarea>
           </label>
           <div class="grid three">
             <label id="pool-copies-field">Complete copies <input id="pool-copies" type="number" min="2" max="3" value="2" aria-describedby="pool-layout-help" /></label>
@@ -250,7 +258,7 @@
           <p id="pool-layout-help" class="hint" aria-live="polite">Inspect the file to validate placement. Extra failure groups provide spare destinations. A signed receipt describes intended placement; only verified reads count as stored parts. Keep the receipt even if an upload is interrupted.</p>
         </div>
 
-        <div class="grid three">
+        <div id="public-endpoints" class="grid three">
           <label>
             Your Blossom server
             <input id="blossom-server" type="url" aria-describedby="blossom-help" placeholder="https://cdn.example.com" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no" />
@@ -356,7 +364,7 @@
           <span>02</span>
           <div>
             <h2 id="publish-heading" tabindex="-1">Publish a file</h2>
-            <p>Inspect your file, save its recovery key, then approve the upload. Keep the signed file event or pool receipt for recovery.</p>
+            <p id="preparation-guide">Inspect your file, save its recovery key, then approve the upload. Keep the signed file event for recovery.</p>
           </div>
         </div>
 
@@ -382,10 +390,17 @@
           <div id="recovery-links" class="downloads"></div>
           <label class="check">
             <input id="key-saved-consent" type="checkbox" />
-            <span>I have saved the recovery key. Wildbloom cannot recover it.</span>
+            <span>I have saved the recovery key separately. Wildbloom cannot recover it.</span>
           </label>
         </div>
 
+        <section id="receipt-step" class="key-panel" hidden aria-labelledby="receipt-heading">
+          <h3 id="receipt-heading">Save your private receipt first</h3>
+          <p>This tells you where to find the encrypted file. Keep two copies in separate places, away from the key. Match them by file reference. Your signing identity cannot replace a lost file key.</p>
+          <button id="sign-receipt" type="button" disabled>Sign private receipt</button>
+          <div id="receipt-links" class="downloads"></div>
+          <label class="check"><input id="receipt-saved" type="checkbox" disabled /><span>I have saved the receipt separately.</span></label>
+        </section>
         <section id="external-signing-panel" class="key-panel handoff-panel" aria-labelledby="external-signing-heading" hidden>
           <h3 id="external-signing-heading">External signing handoff</h3>
           <p id="external-signing-purpose"></p>
@@ -430,14 +445,20 @@
           </div>
         </div>
 
-        <div class="gate">
+        <details id="public-preview" hidden>
+          <summary>What everyone could see</summary>
+          <p>Publishing permanently links your signing identity to the file address, size, hash and any tracker details below. People can copy the record. Signing alone sends nothing to relays.</p>
+          <pre id="public-events"></pre>
+        </details>
+
+        <div class="gate" id="public-signing">
           <p id="sign-event-copy">Signing creates a NIP-94 file event locally. Configured trackers also add a NIP-35 torrent index.</p>
           <button id="sign-events" type="button" disabled>Review and sign events</button>
           <p>Save the signed file event to recover without a discovery relay. It contains public metadata, never the file or its recovery key. Keep the recovery key separately.</p>
           <div id="signed-event-links" class="downloads"></div>
         </div>
 
-        <div class="gate danger">
+        <div class="gate danger" id="public-release">
           <label class="check">
             <input id="publish-consent" type="checkbox" />
             <span>I understand these signed events will be public and difficult to retract.</span>
@@ -453,11 +474,27 @@
         <div class="panel-heading">
           <span>03</span>
           <div>
-            <h2 id="retrieve-heading" tabindex="-1">Retrieve and verify</h2>
+            <h2 id="retrieve-heading" tabindex="-1">Recover a file</h2>
             <p>Start with your saved file event or pool receipt. Verify it locally, enter the recovery key when asked, then fetch and save the verified file. No signer is needed for ordinary recovery.</p>
           </div>
         </div>
 
+        <details id="saved-recovery">
+          <summary>Use a saved file event or pool receipt</summary>
+          <p>Load the signed file event or pool receipt you saved, or paste its JSON below. You do not need to configure relays or a publishing layout for this. Verification checks its signature and file information locally. Check the author or retained event ID before fetching; a valid signature alone does not identify someone you trust.</p>
+          <label>
+            Saved event or pool receipt <small>JSON, at most 128 KiB</small>
+            <input id="saved-event-file" type="file" accept="application/json,.json" />
+          </label>
+          <label>
+            Complete signed file event or pool receipt JSON
+            <textarea id="saved-event-json" rows="6" maxlength="131072" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no"></textarea>
+          </label>
+          <div class="actions">
+            <button id="verify-saved-event" type="button">Verify saved event locally</button>
+          </div>
+        </details>
+        <details id="check-history" hidden><summary>Receipts opened this session</summary><ul></ul></details>
         <label>
           Nostr event ID <small>optional for a saved event; when supplied, it must match</small>
           <input id="event-id" type="text" inputmode="text" maxlength="64" placeholder="64-character hex event ID" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no" />
@@ -475,23 +512,19 @@
         <div class="actions">
           <button id="resolve-event" type="button">Resolve signed event</button>
         </div>
-        <details id="saved-recovery">
-          <summary>Use a saved file event or pool receipt</summary>
-          <p>Load the signed file event or pool receipt you saved, or paste its JSON below. You do not need to configure relays or a publishing layout for this. Verification checks its signature and file information locally. Check the author or retained event ID before fetching; a valid signature alone does not identify someone you trust.</p>
-          <label>
-            Saved event or pool receipt <small>JSON, at most 128 KiB</small>
-            <input id="saved-event-file" type="file" accept="application/json,.json" />
-          </label>
-          <label>
-            Complete signed file event or pool receipt JSON
-            <textarea id="saved-event-json" rows="6" maxlength="131072" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" translate="no"></textarea>
-          </label>
-          <div class="actions">
-            <button id="verify-saved-event" type="button">Verify saved event locally</button>
-          </div>
-        </details>
         <dl id="resolved-facts" class="facts" aria-live="polite"></dl>
         <div id="resolved-event-links" class="downloads"></div>
+        <section id="pool-check" class="key-panel" hidden aria-labelledby="check-title">
+          <h3 id="check-title">Check storage</h3>
+          <p id="check-estimate"></p>
+          <button id="check-pool" type="button">Check storage</button>
+          <button id="stop-check" class="secondary" type="button" hidden>Stop check</button>
+          <p id="check-result" aria-live="polite"></p>
+          <ul id="check-locations"></ul>
+          <h3>Test my recovery</h3>
+          <p>Start in a fresh browser with just your saved receipt and separate key. Recover the file, save it and open it. Compare it with your original. An encrypted collection needs its original app.</p>
+          <button id="recover-now" type="button">Recover now</button>
+        </section>
         <div id="pool-repair-panel" class="gate" hidden>
           <p>Repair reconstructs ciphertext locally without a recovery key, then uploads only the intended parts to their approved nodes. Connect the receipt author’s signer first. The browser must remain open.</p>
           <label>Replacement nodes (optional) <small id="pool-replacements-hint">One part number (starting at 1), URL, failure group and optional weight per line. Adding nodes requires a new signed receipt; save it before closing the page. Existing nodes cannot be reassigned to a different part.</small>

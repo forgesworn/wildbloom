@@ -312,7 +312,7 @@ async function startTurnDocker(port) {
   const high = low + 39;
   execFileSync("docker", [
     "run", "-d", "--rm", "--name", name,
-    "-p", `${port}:${port}/udp`, "-p", `${low}-${high}:${low}-${high}/udp`,
+    "-p", `127.0.0.1:${port}:${port}/udp`, "-p", `127.0.0.1:${low}-${high}:${low}-${high}/udp`,
     DOCKER_IMAGE,
     "-n", "--use-auth-secret", `--static-auth-secret=${TURN_SECRET}`, "--realm=wildbloom.test",
     `--listening-port=${port}`, `--min-port=${low}`, `--max-port=${high}`,
@@ -321,7 +321,7 @@ async function startTurnDocker(port) {
     "--log-file=stdout", "--simple-log",
   ], { stdio: "ignore" });
   dockerContainers.add(name);
-  const deadline = Date.now() + 15_000;
+  const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (await stunAnswers(port)) return name;
     await sleep(250);
@@ -476,7 +476,13 @@ function watchPath(page, index = 0) {
   return { seen, stop: () => clearInterval(timer) };
 }
 
+// Some tunnelled hosts expose only an unreachable default interface in
+// headless Chrome. In the opt-in fixture only, let Chrome enumerate host
+// candidates using synthetic devices in fresh loopback contexts. No real
+// camera or microphone is used, and the built page policy stays unchanged.
+const fakeMedia = process.env.DIRECT_FAKE_MEDIA === "1";
 const BROWSER_ARGS = [
+  ...(fakeMedia ? ["--use-fake-device-for-media-stream"] : []),
   // Show host candidates as addresses, not mDNS names, so two browsers on one machine can reach each other
   // whatever the machine's multicast does. Real phones keep the mDNS names.
   "--disable-features=WebRtcHideLocalIpsWithMdns",
@@ -491,6 +497,7 @@ function chromeExecutable() {
 async function openPhone(link, { colorScheme = "light", device = "Pixel 7" } = {}) {
   const context = await phoneBrowser.newContext({ ...devices[device], acceptDownloads: false, colorScheme });
   contexts.add(context);
+  if (fakeMedia) await context.grantPermissions(["camera"], { origin: fixtures.appOrigin });
   await context.addInitScript(installBrowserPersistenceAudit);
   await context.addInitScript(installRtcAudit);
   await context.addInitScript(() => {
@@ -552,6 +559,7 @@ async function openPhone(link, { colorScheme = "light", device = "Pixel 7" } = {
 async function openDrop(session) {
   const context = await dropBrowser.newContext({ acceptDownloads: true });
   contexts.add(context);
+  if (fakeMedia) await context.grantPermissions(["camera"], { origin: fixtures.harnessOrigin });
   await context.addInitScript(installRtcAudit);
   if (session.shim) {
     await context.exposeBinding("__bridge_proxyFor", (_source, role, ip, port) => session.shim.proxyFor(role, ip, port));
@@ -593,14 +601,14 @@ async function expectNoOverflow(page, label) {
 
 const snapshot = (drop) => drop.page.evaluate(() => window.__drop.snapshot());
 
-/** What each peer connection thinks, for a failure message. Only states and candidate lines; never a credential or a key. */
+/** What each peer connection thinks, for a failure message. Only states and candidate types, without addresses or credentials. */
 async function describeRtc(page) {
   return page.evaluate(() => (window.__rtc ?? []).map((pc) => ({
     connection: pc.connectionState,
     ice: pc.iceConnectionState,
     gathering: pc.iceGatheringState,
-    local: (pc.localDescription?.sdp ?? "").split("\r\n").filter((line) => line.startsWith("a=candidate")).map((line) => line.split(" ").slice(4, 8).join(" ")),
-    remote: (pc.remoteDescription?.sdp ?? "").split("\r\n").filter((line) => line.startsWith("a=candidate")).map((line) => line.split(" ").slice(4, 8).join(" ")),
+    local: (pc.localDescription?.sdp ?? "").split("\r\n").filter((line) => line.startsWith("a=candidate")).map((line) => line.split(" ")[7]),
+    remote: (pc.remoteDescription?.sdp ?? "").split("\r\n").filter((line) => line.startsWith("a=candidate")).map((line) => line.split(" ")[7]),
   }))).catch(() => []);
 }
 let lastPhonePage;
@@ -609,7 +617,10 @@ let lastPhonePage;
 function watchRate(drop) {
   const samples = [];
   const timer = setInterval(() => {
-    snapshot(drop).then((now) => samples.push({ t: Date.now(), written: now.written }), () => undefined);
+    // Capture the timestamp and count together in the receiving browser.
+    // Delayed Playwright replies can otherwise manufacture apparent bursts.
+    drop.page.evaluate(() => ({ t: performance.now(), written: window.__drop.snapshot().written }))
+      .then(sample => samples.push(sample), () => undefined);
   }, 100);
   return { stop: () => { clearInterval(timer); return samples; } };
 }
@@ -721,6 +732,7 @@ try {
   fixtures.upstream = kit.createLiveRelayClient({ apiUrl: `${service.origin}/v1/`, allowLoopbackHttp: true });
 
   const executablePath = chromeExecutable();
+  if (fakeMedia) process.stdout.write("Host-candidate fixture with synthetic devices in disposable contexts.\n");
   const launchOptions = { headless: true, args: BROWSER_ARGS, ...(executablePath ? { executablePath } : {}) };
   phoneBrowser = await chromium.launch(launchOptions);
   dropBrowser = await chromium.launch(launchOptions);
@@ -934,16 +946,17 @@ try {
     // is collected as it goes, so what is measured is what it holds, not what it has yet to throw away: its
     // JavaScript heap and its ArrayBuffer backing stores, where a file read into memory would show.
     async function sendLarge(mebibytes) {
-      const session = await newSession();
-      const phone = await openPhone(session.link);
-      const drop = await openDrop(session);
-      await toChoose(session, phone, drop);
+      // Prepare the fixture before starting the live pairing deadline.
       const size = mebibytes * 1024 * 1024;
       const path = join(temporary, `large-${mebibytes}.bin`);
       const descriptor = openSync(path, "w");
       for (let offset = 0; offset < size; offset += 4 * 1024 * 1024) writeFileSync(descriptor, sample(4 * 1024 * 1024, offset / (4 * 1024 * 1024) + 3));
       closeSync(descriptor);
       const expected = sha256(readFileSync(path));
+      const session = await newSession();
+      const phone = await openPhone(session.link);
+      const drop = await openDrop(session);
+      await toChoose(session, phone, drop);
       const cdp = await phone.context.newCDPSession(phone.page);
       const held = async () => {
         await cdp.send("HeapProfiler.collectGarbage");

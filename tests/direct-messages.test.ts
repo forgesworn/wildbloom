@@ -179,3 +179,14 @@ describe("ICE server entries", () => {
     expect(hasRelayUrl([stun, turn])).toBe(true);
   });
 });
+
+it("keeps the reserved from-drop draft separate from the sending page", () => {
+  const file = readFileSync(new URL("../test-vectors/from-drop-draft.json", import.meta.url));
+  expect(createHash("sha256").update(file).digest("hex")).toBe("3253749fc84ae0b070afb81555f4fa726f5262c4ef42a0234199c8370b949014");
+  const draft: {iceAllowlist: string[]; v1Refusals: Vectors["refusals"]} = JSON.parse(file.toString("utf8"));
+  for (const {from, index, text, stopReason} of draft.v1Refusals) {
+    expect(canonicalJson(JSON.parse(text))).toBe(text);
+    expect(decodeMessage(bytes(text), {from, index, iceAllowlist: draft.iceAllowlist}))
+      .toMatchObject({ok: false, stop: stopReason});
+  }
+});

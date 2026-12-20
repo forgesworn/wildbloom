@@ -17,3 +17,5 @@ coverage/
 *.jks
 *.keystore
 *.mobileprovision
+
+.native-dist/

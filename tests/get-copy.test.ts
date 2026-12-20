@@ -53,10 +53,10 @@ describe("recipient copy", () => {
     expect(formatClock(-3)).toBe("0:00");
   });
 
-  it("writes the saved-file screen with the file name", () => {
-    expect(COPY.screens.r18.body("holiday-photos.zip")).toBe(
-      "Your browser has saved holiday-photos.zip. If you can't find it, look in your downloads or save it again. "
-        + "Keep this page open until the file has finished saving. Then you can close this page.",
-    );
+  it("asks the person to check their download and explains early deletion", () => {
+    expect(COPY.screens.r18.body("holiday-photos.zip")).toContain("holiday-photos.zip");
+    expect(COPY.screens.r18.body("holiday-photos.zip")).not.toContain("has saved");
+    expect(COPY.buttons.confirm).toBe("I've saved it");
+    expect(COPY.confirmNotice).toContain("shared copy");
   });
 });

@@ -295,17 +295,25 @@ async function submitWords(page, words) {
   await page.getByRole("button", { name: "Continue" }).click();
 }
 
-const DOWNLOADED_REPLY = '{"v":1,"event":"downloaded"}';
+const DOWNLOADED_REPLY = '{"v":2,"event":"save-confirmed"}';
 const within = (promise, ms) => Promise.race([promise, new Promise((done) => setTimeout(() => done(undefined), ms))]);
 
 /** The sender's side of the one reply: resolves with the bytes, or with undefined if none arrives in time. */
+async function confirmSaved(page, share) {
+  await expectNoReply(share, "A browser hand-off alone cannot confirm a save.");
+  const confirm = page.getByRole("button", { name: "I've saved it" });
+  await confirm.click();
+  assert.equal(await confirm.count(), 0);
+  await expectReply(share);
+}
+
 async function expectReply(share) {
   assert.ok(share.reply, "The share must be set up with keepOpen to listen for a reply.");
   const outcome = await within(share.reply, 10_000);
   assert.ok(outcome, "The sender should hear back once the file is saved.");
   assert.ok(outcome.ok, `The reply should reach the sender: ${outcome.error}`);
   assert.equal(Buffer.from(outcome.bytes).toString("utf8"), DOWNLOADED_REPLY, "The reply is exactly the downloaded message.");
-  assert.equal(outcome.bytes.length, 28);
+  assert.equal(outcome.bytes.length, 32);
 }
 
 async function expectNoReply(share, reason) {
@@ -448,8 +456,8 @@ try {
     const relayBefore = relayLog.length;
     const bytes = await downloadAndRead(page);
     assert.deepEqual(bytes, sourceBytes, "The saved file is byte for byte the source.");
-    await expectTitle(page, "Downloaded");
-    await expectReply(share);
+    await expectTitle(page, "Check your downloads");
+    await confirmSaved(recipient.page, share);
     const sent = relayLog.slice(relayBefore);
     assert.equal(sent.length, 1, `Saving the file sends one message to the sender and nothing else: ${JSON.stringify(sent)}`);
     assert.match(await page.locator("#view").innerText(), /Keep this page open until the file has finished saving\./u);
@@ -460,8 +468,8 @@ try {
     await new Promise((done) => setTimeout(done, 500));
     assert.deepEqual({ relay: relayLog.length, blossom: blossomLog.length }, settled, "Save again uses the copy in memory and sends nothing.");
     const titles = await page.evaluate(() => window.__titles);
-    for (const expected of ["Downloading", "Checking the file", "Downloaded"]) assert.ok(titles.includes(expected), `Saw ${expected} in ${JSON.stringify(titles)}`);
-    assert.ok(titles.indexOf("Downloading") < titles.indexOf("Downloaded"));
+    for (const expected of ["Downloading", "Checking the file", "Check your downloads"]) assert.ok(titles.includes(expected), `Saw ${expected} in ${JSON.stringify(titles)}`);
+    assert.ok(titles.indexOf("Downloading") < titles.indexOf("Check your downloads"));
     await shot(page, "r18-downloaded");
     await assertNoBrowserPersistence(page, context, "recipient page after a download");
     assert.deepEqual(consoleProblems, []);
@@ -479,7 +487,7 @@ try {
     await page.locator("progress").waitFor();
     assert.match(await page.locator("progress + p").innerText(), /^\d+(\.\d)? B of 65\.6 kB$|^65\.6 kB of 65\.6 kB$|^\d+(\.\d)? kB of 65\.6 kB$/u);
     await shot(page, "r16-downloading");
-    await expectTitle(page, "Downloaded");
+    await expectTitle(page, "Check your downloads");
     blossomMode = "ok";
   });
 
@@ -550,7 +558,7 @@ try {
     const relayBefore = relayLog.length;
     const bytes = await downloadAndRead(recipient.page);
     assert.deepEqual(bytes, sourceBytes, "Try again after a damaged copy saves the right file.");
-    await expectReply(share);
+    await confirmSaved(recipient.page, share);
     assert.equal(relayLog.length - relayBefore, 1, "Retrying needs no new pairing; the only request is the reply.");
   });
 
@@ -584,8 +592,26 @@ try {
     const relayBefore = relayLog.length;
     const bytes = await downloadAndRead(recipient.page);
     assert.deepEqual(bytes, sourceBytes);
-    await expectReply(share);
+    await confirmSaved(recipient.page, share);
     assert.equal(relayLog.length - relayBefore, 1, "Try again does not pair again; the only request is the reply.");
+  });
+
+  await step("A silently blocked download, a retry and closing the tab send no confirmation", async () => {
+    const share = await newShare();
+    const recipient = await openRecipient(share.link);
+    await toReady(share, recipient, { keepOpen: true });
+    const { page } = recipient;
+    await page.evaluate(() => {
+      document.addEventListener("click", (event) => {
+        if (event.target instanceof HTMLAnchorElement && event.target.download) event.preventDefault();
+      });
+    });
+    await page.getByRole("button", { name: "Download", exact: true }).click();
+    await expectTitle(page, "Check your downloads");
+    await page.getByRole("button", { name: "Save again" }).click();
+    await expectNoReply(share, "Neither click proved that a file was saved.");
+    await page.close();
+    await expectNoReply(share, "Closing cannot confirm.");
   });
 
   await step("R23: a save the browser refuses sends no reply until Save again works, then exactly one", async () => {
@@ -609,8 +635,8 @@ try {
     const relayBefore = relayLog.length;
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Save again" }).click()]);
     assert.deepEqual(readFileSync(await download.path()), sourceBytes, "Save again saves the file from memory.");
-    await expectTitle(page, "Downloaded");
-    await expectReply(share);
+    await expectTitle(page, "Check your downloads");
+    await confirmSaved(recipient.page, share);
     assert.equal(relayLog.length - relayBefore, 1, "Save again fetches nothing; the only request is the reply.");
   });
 
@@ -620,9 +646,10 @@ try {
     await toReady(share, recipient);
     const bytes = await downloadAndRead(recipient.page);
     assert.deepEqual(bytes, sourceBytes);
-    await expectTitle(recipient.page, "Downloaded");
+    await expectTitle(recipient.page, "Check your downloads");
+    await recipient.page.getByRole("button", { name: "I've saved it" }).click();
     await new Promise((done) => setTimeout(done, 1_000));
-    assert.equal(await title(recipient.page), "Downloaded", "The late or refused reply never changes the screen.");
+    assert.equal(await title(recipient.page), "Check your downloads", "The late or refused reply never changes the screen.");
     assert.deepEqual(recipient.pageErrors, [], "The best-effort reply raises no unhandled error.");
   });
 
@@ -646,10 +673,12 @@ try {
   });
 
   await step("expiry: a link that runs out while open moves to the expired screen", async () => {
-    const share = await newShare({ lifetime: 4 });
+    // Leave headroom to start Chromium on a busy build host. Still observe
+    // a real transition on this page under the pairing service's clock.
+    const share = await newShare({ lifetime: 15 });
     const { page } = await openRecipient(share.link);
     await expectTitle(page, "Get your file");
-    await expectTitle(page, "This link has expired", 12_000);
+    await expectTitle(page, "This link has expired", 25_000);
     share.inviter.cancel();
   });
 

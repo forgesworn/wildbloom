@@ -34,7 +34,8 @@ browser nor the receipt author's signer. Missing receipt/locators cannot be
 reconstructed from the file's decryption words alone. Ordinary Wildbloom files
 can still use their separate recovery key and local decryption as below.
 
-1. Configure nodes to admit the chosen signing identity. Enter one URL, failure
+1. Choose **Keep** for encrypted private storage. Configure nodes to admit
+   the chosen signing identity. Enter one URL, failure
    group and optional positive integer weight per line, e.g.
    `https://a.example site-a 2`. A weight is a relative storage allocation,
    not measured free capacity. Use the same group for nodes with shared failure
@@ -42,22 +43,36 @@ can still use their separate recovery key and local decryption as below.
    alone do not establish independent nodes. Loopback development is exempt.
 2. Choose a layout, select a file and inspect it. Pool mode requires encryption.
    Preparation, hashing and coding are local. Save the recovery key separately.
-3. Approve upload and verification. First sign the private recovery receipt,
-   which becomes downloadable before the first upload. Save it even if upload
-   later fails. Each write still requires its own scoped, short-lived BUD-11
-   authorisation. Existing bytes and uploads are checked by complete GET before
-   they count. A signed receipt describes intent, not successful storage.
-4. To recover in a fresh browser, load the receipt through **Use a saved signed
-   event without a relay**, verify it locally, check its author and listed
-   endpoints, then enter the separate key and fetch. The explicit fetch action
-   permits bounded fallback among the receipt's endpoints. No discovery,
-   tracker, WebRTC or relay publication is involved.
-5. To repair, connect the receipt author's signer and approve **Verify and repair
+3. Choose **Sign private receipt** and download it before uploading. Keep two
+   independent copies and acknowledge saving it. Match its 12-character file
+   reference with the reference on the key export. This hint comes from the
+   ciphertext hash. Only a full receipt check and successful decryption prove a
+   match. Replacing destinations changes the receipt ID and keeps the file
+   reference. Neither export filename needs the original name.
+4. Approve upload and verification separately. Each write needs a scoped,
+   short-lived BUD-11 authorisation. A full GET verifies each part. If an
+   upload stops, keep the receipt. Retry from the same preparation to check
+   existing bytes before writing anything missing.
+5. On a fresh device, choose **Recover**, open **Use a saved file event or pool
+   receipt** and verify it locally. Check the author and locations. **Check
+   storage** reads the requested placement, including spares as needed, without
+   the signer or key. The transfer estimate covers file bodies and excludes
+   protocol overhead. A skipped spare stays unchecked. Each count uses distinct
+   indices for split storage and declared failure groups for complete copies.
+   **Stop check** leaves the previous completed time intact. Only the last
+   result per receipt is listed for up to 16 recent receipts in this session.
+   Changing profile or leaving the page clears the list.
+6. To recover immediately, enter the separate key and choose **Recover now**.
+   This stops reading once enough distinct parts verify. Save and open the
+   result. When exactly two parts of a 2-of-4 pool verify, keep that copy safe
+   before repairing. With fewer, keep the key and receipt, retry unavailable
+   nodes or find another backup. No relay, tracker or signer is needed.
+7. To repair, connect the receipt author's signer and approve **Verify and repair
    pool**. The browser recovers ciphertext without the decryption key,
    deterministically regenerates parts, verifies every regenerated hash and
    restores the selected copy counts. The browser must stay open. Too few
    verified parts is a visible failure; it never invents replacement bytes.
-6. If a node is permanently lost, add an optional replacement line such as
+8. If a node is permanently lost, add an optional replacement line such as
    `1 https://replacement.example new-site 1`. The number is the one-based part
    shown in the receipt. Sign and save the new receipt. Previous destinations
    remain in the placement history and cannot be reassigned to another part.

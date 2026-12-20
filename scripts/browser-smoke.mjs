@@ -751,13 +751,16 @@ try {
   await assertClientViewShown(page);
   // Task links are local navigation, keep entered setup and move keyboard focus.
   await page.locator("#blossom-server").fill("https://example.com");
-  await page.getByRole("navigation", { name: "Client tasks" }).getByRole("link", { name: "03 Recover" }).click();
+  const tasks = page.getByRole("navigation", { name: "Client tasks" });
+  await tasks.getByRole("link", { name: /^Share / }).click();
+  await page.waitForFunction(() => document.activeElement?.id === "share-heading");
+  await tasks.getByRole("link", { name: /^Recover / }).click();
   await page.locator("#saved-recovery[open]").waitFor({ state: "visible" });
   if (!(await page.locator("#client").isVisible())) {
     throw new Error("Recovery task did not open the local saved-event controls.");
   }
   if (!(await page.evaluate(() => document.activeElement?.id === "retrieve-heading"))) throw new Error("Recovery task lost keyboard focus.");
-  await page.getByRole("navigation", { name: "Client tasks" }).getByRole("link", { name: "01 Set up" }).click();
+  await page.getByRole("link", { name: "Advanced setup" }).click();
   await page.waitForFunction(() => document.activeElement?.id === "connection-heading");
   if (await page.locator("#blossom-server").inputValue() !== "https://example.com") throw new Error("Task navigation discarded entered setup.");
   await page.locator("#blossom-server").fill("");
@@ -1180,6 +1183,10 @@ try {
     return value ? JSON.parse(value).kind === 1063 : false;
   });
   const externalFileTemplate = JSON.parse(await page.inputValue("#external-unsigned-event"));
+  const preview = JSON.parse(await page.textContent("#public-events"));
+  if (JSON.stringify(preview[0]) !== JSON.stringify({...externalFileTemplate, pubkey: PUBKEY})) {
+    throw new Error("Reviewed public metadata differs from the signing request.");
+  }
   await page.fill("#external-signed-event", JSON.stringify(finalizeEvent(externalFileTemplate, SECRET)));
   await page.click("#accept-external-signature");
   await page.waitForFunction(() => {
