@@ -85,9 +85,14 @@ body:has(#overview:not([hidden])) :where(a:hover) { color: #1a4329; }
 .film-player { grid-area: 1 / 2 / 3 / 3; margin: 0; }
 .film-player video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #173d2c; }
 .film-player figcaption { margin-top: 0.85rem; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
-.film-choices { display: grid; gap: .6rem; }
+.film-choices { display: grid; gap: .6rem; container-type: inline-size; }
 #overview .film-play, #film-captions { display: flex; align-items: center; gap: .85rem; min-height: 48px; padding: .8rem 1rem; border: 1px solid var(--moss); border-radius: 8px; color: var(--ink); background: transparent; text-align: left; font: 650 1rem/1.4 ui-sans-serif, system-ui, sans-serif; }
-.film-play small { margin-left: auto; font-variant-numeric: tabular-nums; }
+#overview .film-play { display: grid; grid-template-columns: auto minmax(0, 1fr) max-content; }
+.film-play small { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@container (max-width: 20rem) {
+  #overview .film-play { grid-template-columns: auto minmax(0, 1fr); row-gap: .15rem; }
+  .film-play small { grid-column: 2; }
+}
 #overview .film-play:hover, #overview .film-play[aria-current], #film-captions:hover, #film-captions[aria-pressed="true"] { color: #fffdf4; background: var(--moss); }
 #film-captions { width: auto; margin-top: .65rem; min-height: 44px; padding: .45rem .85rem; font-size: .9rem; }
 #film-captions[aria-pressed="true"]::before { content: "✓"; }
