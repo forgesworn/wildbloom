@@ -77,12 +77,12 @@
     "@types/ws": "8.18.2",
     "@vitest/coverage-v8": "5.1.2",
     "bittorrent-tracker": "11.2.3",
-    "playwright-core": "1.66.0",
-    "typescript": "7.0.2",
-    "vite": "8.4.2",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
-    "wrangler": "4.173.1",
-    "ws": "8.23.2"
+    "wrangler": "4.176.0",
+    "ws": "8.23.3"
   },
   "overrides": {
     "miniflare": {
