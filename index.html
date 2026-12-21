@@ -30,7 +30,7 @@
     <main class="shell">
       <nav class="site-nav" aria-label="Primary navigation">
         <a class="wordmark" href="#top" aria-label="Wildbloom Preview home"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 24V12M14 17C3 18 3 7 3 7s11-1 11 10ZM14 12C14 2 25 3 25 3s1 10-11 9Z" /></svg>Wildbloom <span class="preview-label">Preview</span></a>
-        <div class="nav-links"><a href="#storage">How it works</a><a href="#ai">AI guide</a><a href="#install">Downloads</a><a href="https://github.com/forgesworn/wildbloom" rel="noreferrer">GitHub ↗</a></div>
+        <div class="nav-links"><a href="#film">Watch films</a><a href="#storage">How it works</a><a href="#ai">Setup help</a><a href="#install">Downloads</a><a href="https://github.com/forgesworn/wildbloom" rel="noreferrer">GitHub ↗</a></div>
         <a class="nav-client" href="#client">Open Wildbloom <span aria-hidden="true">↗</span></a>
       </nav>
 
@@ -39,12 +39,13 @@
           <div class="hero-main">
             <p class="eyebrow">Open-source file recovery</p>
             <h1>Lose a laptop.<br /><em>Keep your files.</em></h1>
-            <p class="hero-copy">Encrypt a file in your browser and split it across four places you choose. With any two intact parts, your receipt and your key, you can get it back on a new computer.</p>
+            <p class="hero-copy">Wildbloom encrypts a file and splits it across four places you choose. With your receipt, your key and any two parts, you can get it back.</p>
             <div class="hero-actions">
-              <a class="button-link" href="#ai">Get started with AI <span aria-hidden="true">↓</span></a>
+              <a class="button-link" href="#storage">Try the sample <span aria-hidden="true">↓</span></a>
+              <a class="hero-secondary" href="#ai">Help me set up</a>
               <a class="hero-secondary" href="#client-retrieve">Recover a file <span aria-hidden="true">→</span></a>
             </div>
-            <p class="hero-note">Public preview · No Wildbloom account · Bring your own storage</p>
+            <p class="hero-note">Public preview · No install for the sample · Bring your own storage for real files</p>
           </div>
           <img class="valley" src="/src/assets/valley.svg?inline" width="660" height="550" alt="" />
         </header>
@@ -68,50 +69,31 @@
           </a>
         </nav>
 
-        <section id="ai" class="marketing-section guide-section" aria-labelledby="ai-heading">
-          <div class="section-heading">
-            <p class="section-kicker">01 / Your AI assistant</p>
-            <h2 id="ai-heading">Get a plan for<br /><em>your own setup.</em></h2>
-            <p>Choose a task, then copy the prompt into an assistant you trust. It points to the Wildbloom project so your assistant can walk you through the real steps.</p>
-            <p>Keep files, receipts, keys, invitations and screenshots out of chat. Wildbloom never contacts an AI service. If your assistant can’t open links, paste the public guide instead.</p>
-            <a class="text-arrow" href="./llms.txt" target="_blank" rel="noreferrer">Read the AI guide <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="prompt-card">
-            <label for="guide-task">What do you want to do?</label>
-            <select id="guide-task">
-              <option value="keep">Keep my first file privately</option>
-              <option value="recover">Recover a file</option>
-              <option value="node">Run my own storage node</option>
-              <option value="share">Send a file to someone</option>
-              <option value="publish">Understand public sharing</option>
-              <option value="build">Build Wildbloom from source</option>
-            </select>
-            <p id="guide-prompt" tabindex="-1" aria-live="polite" translate="no">Read https://wildbloom.forgesworn.dev/llms.txt for https://github.com/forgesworn/wildbloom. Help me keep a test file privately and practise getting it back. Ask what storage I have first. Guide me one step at a time. Never ask for private data or take actions for me.</p>
-            <button type="button" id="select-prompt" aria-controls="guide-prompt" hidden>Select prompt</button>
-            <p id="prompt-status" role="status">Copy this text into your AI assistant.</p>
-          </div>
-        </section>
-
         <section id="storage" class="marketing-section storage-section" aria-labelledby="storage-heading">
           <div class="storage-intro">
-            <p class="section-kicker">02 / Try it here</p>
-            <h2 id="storage-heading">Which two places<br /><em>could you lose?</em></h2>
-            <p>Imagine an encrypted photo split between four computers. Try switching them off and back on. Any two different parts can rebuild the encrypted photo.</p>
-            <p>Keep two copies of the private receipt and store the recovery key separately. The receipt tells Wildbloom where to look. You need the key to unlock the photo.</p>
-            <a class="text-arrow" href="#film">Watch the 32-second story <span aria-hidden="true">↓</span></a>
+            <p class="section-kicker">01 / Practice run</p>
+            <h2 id="storage-heading">Can you get the<br /><em>picture back?</em></h2>
+            <p>Start with two places offline. The other two have enough pieces to put our picture back together. Choose <strong>Recover the picture</strong> to try it.</p>
+            <p>This runs in your browser with a sample key. For your own files, save the receipt and keep your recovery key separately.</p>
+            <a class="text-arrow" href="#film">Watch the films <span aria-hidden="true">↓</span></a>
           </div>
           <div class="recovery-demo" aria-labelledby="demo-heading">
-            <div class="demo-topline"><h3 id="demo-heading">Your photo</h3><span>Interactive example</span></div>
+            <div class="demo-topline"><h3 id="demo-heading">Sample picture</h3><span>On this device only</span></div>
+            <img id="sample-picture" width="192" height="160" alt="Recovered sample of a cabin beside a lake" hidden />
             <div class="demo-count"><strong>2 <span>of</span> 4</strong><p>parts needed<br />to recover</p></div>
-            <div class="demo-nodes" role="group" aria-label="Example nodes: pressed means online">
-              <button type="button" data-demo-node aria-pressed="true"><span class="node-symbol" aria-hidden="true">Ⅰ</span><strong>Node 1</strong><span class="node-state">Online</span></button>
-              <button type="button" data-demo-node aria-pressed="false"><span class="node-symbol" aria-hidden="true">Ⅱ</span><strong>Node 2</strong><span class="node-state">Offline</span></button>
-              <button type="button" data-demo-node aria-pressed="true"><span class="node-symbol" aria-hidden="true">Ⅲ</span><strong>Node 3</strong><span class="node-state">Online</span></button>
-              <button type="button" data-demo-node aria-pressed="false"><span class="node-symbol" aria-hidden="true">Ⅳ</span><strong>Node 4</strong><span class="node-state">Offline</span></button>
+            <div class="demo-nodes" role="group" aria-label="Example places, pressed means online">
+              <button type="button" data-demo-node aria-pressed="true"><span class="node-symbol" aria-hidden="true">Ⅰ</span><strong>Place 1</strong><span class="node-state">Online</span></button>
+              <button type="button" data-demo-node aria-pressed="false"><span class="node-symbol" aria-hidden="true">Ⅱ</span><strong>Place 2</strong><span class="node-state">Offline</span></button>
+              <button type="button" data-demo-node aria-pressed="true"><span class="node-symbol" aria-hidden="true">Ⅲ</span><strong>Place 3</strong><span class="node-state">Online</span></button>
+              <button type="button" data-demo-node aria-pressed="false"><span class="node-symbol" aria-hidden="true">Ⅳ</span><strong>Place 4</strong><span class="node-state">Offline</span></button>
             </div>
-            <p class="demo-instruction">Select a computer to switch it off or back on.</p>
-            <p id="demo-result" class="demo-result" role="status"><strong>You can recover the photo.</strong><span>2 parts available. Enough to recover.</span></p>
-            <p class="demo-caption">An illustration, not a live storage check. Recovery also needs your saved receipt and recovery key. Nothing is uploaded or contacted here.</p>
+            <p class="demo-instruction">Select a place to switch it off or back on.</p>
+            <p id="demo-result" class="demo-result" role="status"><strong>You can recover the picture.</strong><span>2 parts available. Enough to recover.</span></p>
+            <div class="demo-actions">
+              <button id="recover-sample" type="button" hidden>Recover the picture</button>
+              <a href="#ai">Help me set up →</a>
+            </div>
+            <p class="demo-caption">The places are pretend. Your browser encrypts, splits and rebuilds the sample. Nothing is uploaded or backed up.</p>
           </div>
           <div class="layout-options">
             <article><p class="section-kicker">Single node</p><h3>One copy.</h3><p>Publish can use a single storage node. Keep a separate backup if that node goes offline.</p><span>No redundancy</span></article>
@@ -119,6 +101,32 @@
             <article><p class="section-kicker">Split pool</p><h3>Fewer parts needed.</h3><p>In the example, each computer stores about half the encrypted file size. Four parts take about twice that size in total.</p><span>Any two of four</span></article>
           </div>
           <p class="storage-footnote">Choose independent locations. Machines sharing a disk, power supply or connection can fail together. Keep another backup of anything irreplaceable. <a href="https://github.com/forgesworn/wildbloom/blob/main/docs/POOL-STORAGE.md" rel="noreferrer">Understand recovery and its limits ↗</a></p>
+        </section>
+
+        <section id="ai" class="marketing-section guide-section" aria-labelledby="ai-heading">
+          <div class="section-heading">
+            <p class="section-kicker">02 / Setup help</p>
+            <h2 id="ai-heading">What do you<br /><em>need first?</em></h2>
+            <label for="guide-task">What do you want to do?</label>
+            <select id="guide-task">
+              <option value="start">I’m starting from scratch</option>
+              <option value="node">Set up storage on my computer</option>
+              <option value="keep">Use storage I already have</option>
+              <option value="recover">Recover a file</option>
+              <option value="share">Send a file to someone</option>
+              <option value="publish">Understand public sharing</option>
+              <option value="build">Build Wildbloom from source</option>
+            </select>
+            <p id="guide-advice" aria-live="polite">To keep a file, you’ll need two places that can fail separately and a signing app to approve uploads. You can use your computer as one place.</p>
+            <a class="text-arrow" id="guide-next" href="#desktop-installers">See desktop installers →</a>
+          </div>
+          <div class="prompt-card">
+            <p class="guide-label">Optional help from your AI assistant</p>
+            <p id="guide-prompt" tabindex="-1" aria-live="polite" translate="no">Read https://wildbloom.forgesworn.dev/llms.txt and help me set up Wildbloom one step at a time. Ask about my device and storage first. Never ask for private data or take actions for me.</p>
+            <button type="button" id="select-prompt" aria-controls="guide-prompt" hidden>Select prompt</button>
+            <p id="prompt-status" role="status">Copy this text into your AI assistant.</p>
+            <p class="guide-privacy">Keep files, keys, receipts, invitations and screenshots out of chat. Wildbloom never contacts an AI service. If your assistant can’t open links, share the <a href="./llms.txt" target="_blank" rel="noreferrer">public guide</a>.</p>
+          </div>
         </section>
 
         <section id="protocol" class="marketing-section journey-section" aria-labelledby="protocol-heading">
@@ -138,11 +146,16 @@
         </section>
 
         <section id="install" class="marketing-section start-section" aria-labelledby="install-heading">
-          <div class="section-heading"><p class="section-kicker">04 / Downloads</p><h2 id="install-heading">Use the browser or run a node.</h2><p>Use the website to keep or recover a file. Install Wildbloom Node to provide storage or use Drop on your computer.</p></div>
+          <div class="section-heading"><p class="section-kicker">04 / Downloads</p><h2 id="install-heading">Choose how to start.</h2><p>Use the website to keep or recover a file. Install Wildbloom Node to provide storage or use Drop on your computer.</p></div>
           <div class="start-grid">
-            <article class="start-browser"><span class="start-label">01 / USE THE CLIENT</span><h3>No install.<br />No Wildbloom account.</h3><p>Keep needs multiple storage locations and a Nostr signer. Recovery from a saved record needs no signer. Source files up to 256 MiB.</p><a class="button-link" href="#client">Open the client <span aria-hidden="true">↗</span></a><a class="start-recover" href="#client-retrieve">Already have a receipt? Recover a file →</a></article>
-            <article><span class="start-label">02 / RUN A NODE</span><h3>A home for<br />encrypted bytes.</h3><p>A desktop tray app with storage, pool health and owner repair controls. Use your HTTPS setup or optional Tor.</p><!-- node-previews -->
-<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.2" rel="noreferrer"><span>macOS <small>0.3.17 preview · signed and notarised</small></span><span aria-hidden="true">↗</span></a><a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.1" rel="noreferrer"><span>Windows and Linux <small>0.3.17 preview · unsigned</small></span><span aria-hidden="true">↗</span></a>
+            <article class="start-browser"><span class="start-label">01 / USE THE CLIENT</span><h3>No install.<br />No Wildbloom account.</h3><p>Use the browser to keep or recover a file. To keep one, you need separate storage locations and a signing app. To recover one with a receipt, you don’t need the signing app.</p><p>Installing Wildbloom Node gives you one storage location. Set up HTTPS or Tor before using it remotely. Keep a separate backup.</p><a class="button-link" href="#client">Open the client <span aria-hidden="true">↗</span></a><a class="start-recover" href="#client-retrieve">Already have a receipt? Recover a file →</a></article>
+            <article id="desktop-installers"><span class="start-label">02 / DESKTOP INSTALLERS</span><h3>Download Wildbloom Node.</h3><p>On a Mac, open About This Mac. Choose Apple silicon for an M-series chip or Intel for an Intel processor.</p><!-- node-previews -->
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/download/v0.3.17-preview.2/Wildbloom.Node_0.3.17_aarch64-signed.dmg" rel="noreferrer"><span>Mac · Apple silicon <small>signed and notarised</small></span><span aria-hidden="true">↓</span></a>
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/download/v0.3.17-preview.2/Wildbloom.Node_0.3.17_x64-signed.dmg" rel="noreferrer"><span>Mac · Intel <small>signed and notarised</small></span><span aria-hidden="true">↓</span></a>
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/download/v0.3.17-preview.1/Wildbloom.Node_0.3.17_x64-setup.exe" rel="noreferrer"><span>Windows · 64-bit <small>unsigned</small></span><span aria-hidden="true">↓</span></a>
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/download/v0.3.17-preview.1/Wildbloom.Node_0.3.17_amd64.deb" rel="noreferrer"><span>Ubuntu or Debian · 64-bit <small>unsigned</small></span><span aria-hidden="true">↓</span></a>
+<a class="download-link" href="https://github.com/forgesworn/wildbloom-node/releases/download/v0.3.17-preview.1/Wildbloom.Node-0.3.17-1.x86_64.rpm" rel="noreferrer"><span>Fedora · 64-bit <small>unsigned</small></span><span aria-hidden="true">↓</span></a>
+<p class="installer-notes">Release notes and checksums<br /><a href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.2" rel="noreferrer">macOS 0.3.17 preview</a> · <a href="https://github.com/forgesworn/wildbloom-node/releases/tag/v0.3.17-preview.1" rel="noreferrer">Windows and Linux 0.3.17 preview</a></p>
 <!-- end-node-previews --></article>
           </div>
           <div class="archipelago-banner"><div><p class="section-kicker">Already running Archipelago?</p><h3>Install both apps on Archipelago.</h3><p>Wildbloom uploads default to your Archipelago node. Keep it for yourself, or opt in to sell a bounded share. You choose the capacity, price, term, grace, refund terms and payment receiver. Review the operator guide before accepting payments.</p></div><a class="button-link secondary" href="https://github.com/forgesworn/archipelago-apps" rel="noreferrer">Get the packages <span aria-hidden="true">↗</span></a></div>
@@ -150,14 +163,29 @@
         </section>
 
         <section id="film" class="marketing-section film-section" aria-labelledby="film-heading">
-          <div class="film-intro"><p class="section-kicker">A file’s way home</p><h2 id="film-heading">Watch a file come home.</h2><p>See how encryption and recoverable parts give a file more than one way home.</p></div>
+          <div class="film-intro">
+            <p class="section-kicker">Short films</p>
+            <h2 id="film-heading">See it in <em>action.</em></h2>
+            <div class="film-choices" role="group" aria-label="Play a film">
+              <button id="play-practice-film" class="film-play" type="button" aria-controls="recovery-film"><span aria-hidden="true">▷</span> Get the picture back <small>0:42</small></button>
+              <button id="play-setup-film" class="film-play" type="button" aria-controls="recovery-film"><span aria-hidden="true">▷</span> Set up your computer <small>0:43</small></button>
+              <button id="play-recovery-film" class="film-play" type="button" aria-controls="recovery-film"><span aria-hidden="true">▷</span> A file’s way home <small>0:32</small></button>
+            </div>
+          </div>
           <figure class="film-player">
-            <video id="recovery-film" playsinline preload="none" width="1280" height="720" poster="/src/assets/film/poster.png" aria-label="A file’s way home: illustrated recovery explainer" aria-describedby="film-caption" tabindex="0"></video>
-            <figcaption id="film-caption">32 seconds · Silent, with on-screen text · Illustrated 2-of-4 recovery</figcaption>
-            <button id="play-recovery-film" class="film-play" type="button" aria-controls="recovery-film">Play the story <span aria-hidden="true">▷</span></button>
+            <video id="recovery-film" playsinline preload="none" width="1280" height="720" poster="/src/assets/film/poster.png" aria-label="Wildbloom films" aria-describedby="film-caption" tabindex="0"></video>
+            <figcaption id="film-caption">The first two films have English captions and AI narration by OpenAI’s Ballad voice. The last is a silent illustration.</figcaption>
+            <button id="film-captions" type="button" aria-controls="recovery-film" aria-pressed="false" hidden>Captions</button>
             <p id="film-status" role="status"></p>
           </figure>
-          <details class="film-transcript"><summary>Read the story instead</summary>
+          <details class="film-transcript"><summary>Read the transcripts</summary>
+            <h3>Get the picture back</h3>
+            <p id="practice-transcript"></p>
+            <p><a href="#storage">Try the sample →</a></p>
+            <h3>Set up your computer</h3>
+            <p id="setup-transcript"></p>
+            <p><a href="#ai">Help me set up →</a></p>
+            <h3>A file’s way home</h3>
             <ol>
               <li><strong>Your files. More than one way home.</strong> An encrypted file sits among four storage nodes. A little room for the unexpected.</li>
               <li><strong>Private before it leaves.</strong> Your browser encrypts the file. Storage nodes receive encrypted bytes. Your key stays with you.</li>
@@ -165,7 +193,7 @@
               <li><strong>Two nodes offline. Still a way back.</strong> Nodes 2 and 4 go offline. The parts on nodes 1 and 3 remain available. Recover from those parts with your saved receipt and recovery key, then verify the result.</li>
               <li><strong>Keep your key. Keep your way home.</strong> Save the signed recovery receipt. Keep the recovery key separately. Wildbloom is a public preview. Bring your own storage.</li>
             </ol>
-            <p>This film illustrates recovery; it is not a live storage test. Choose independent nodes and keep your receipt and key safe. The example below lets you try the same recovery threshold.</p>
+            <p>This illustration uses example locations. Choose independent locations and keep your receipt and key safe.</p>
           </details>
         </section>
 

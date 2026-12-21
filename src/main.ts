@@ -1,6 +1,7 @@
 import "./style.css";
 import "./marketing.css";
 import "./marketing.js";
+import "./films.js";
 import { mountNodeServices } from "./services-ui.js";
 import { mountHealth, reference } from "./pool-health.js";
 import { checkPool, extendPool, fetchPool, parsePoolNodes, preparePool, preparePoolRepair, resolvePoolReceipt, signPool, uploadPool, type PoolReceipt, type PreparedPool, type PoolReport } from "./core/pool.js";

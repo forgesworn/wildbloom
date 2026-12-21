@@ -72,7 +72,7 @@ export async function assertContentReflow(page, label = "Marketing") {
 export async function assertMarketingInteractionColours(page, assertAccessible) {
   // A broad body hover selector previously beat the light-on-dark hero rule.
   // Exercise every visual family, including the outlined package CTA.
-  for (const selector of ['.task-strip a', '#select-prompt', '#guide-task', '.nav-client', '.hero-secondary', '.landing-hero .button-link', '.start-browser .button-link', '.button-link.secondary', '.download-link', '[data-demo-node][aria-pressed="false"]', '[data-demo-node][aria-pressed="true"]', '.faq-list summary']) {
+  for (const selector of ['.task-strip a', '#recover-sample', '#play-practice-film', '#select-prompt', '#guide-task', '.nav-client', '.hero-secondary', '.landing-hero .button-link', '.start-browser .button-link', '.button-link.secondary', '.download-link', '[data-demo-node][aria-pressed="false"]', '[data-demo-node][aria-pressed="true"]', '.faq-list summary']) {
     const target = page.locator(selector).first();
     await target.hover();
     if (selector === '.button-link.secondary') {

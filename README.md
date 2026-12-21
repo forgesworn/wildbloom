@@ -7,7 +7,8 @@ file back. You need **two different intact parts, your private receipt
 and the separate recovery key**.
 
 [Open Wildbloom](https://wildbloom.forgesworn.dev/#client) ·
-[Try the example](https://wildbloom.forgesworn.dev/#storage) ·
+[Try the sample](https://wildbloom.forgesworn.dev/#storage) ·
+[Watch the films](https://wildbloom.forgesworn.dev/#film) ·
 [Recover a file](https://wildbloom.forgesworn.dev/#client-retrieve) ·
 [Guide for AI assistants](docs/AI-GUIDE.md)
 
@@ -21,7 +22,8 @@ See the [product goal](docs/PRODUCT-GOAL.md) and [open release gates](docs/ACCEP
 
 | I want to… | Start here | What I need |
 | --- | --- | --- |
-| Understand the idea | [Try switching off two computers](https://wildbloom.forgesworn.dev/#storage) | A browser. The illustration never checks real storage. |
+| Understand the idea | [Try the sample](https://wildbloom.forgesworn.dev/#storage) | Choose **Recover the picture**. The browser rebuilds a sample with simulated storage. No install or signer needed. |
+| Get set up | [Help me set up](https://wildbloom.forgesworn.dev/#ai) | Choose your task for steps, desktop installers and an optional prompt. |
 | Keep one file privately | [Keep](https://wildbloom.forgesworn.dev/#client-keep) | A signer and multiple locations that accept my uploads. No relay or peer network. |
 | Get a file back | [Recover](https://wildbloom.forgesworn.dev/#client-retrieve) | A saved record, enough available data and the key for an encrypted file. No signer. |
 | Send to one person | [Share](https://wildbloom.forgesworn.dev/#client-share) | Wildbloom Drop on a computer and a private invitation for the other device. |
@@ -39,10 +41,7 @@ are a separate command-line trial with disposable data.
 Choose a [prompt for your task](https://wildbloom.forgesworn.dev/#ai) or
 paste this into an assistant that can read public links.
 
-> Read https://github.com/forgesworn/wildbloom/blob/main/docs/AI-GUIDE.md.
-> Help me practise keeping and recovering a disposable photo. Ask what
-> storage I have first. Explain one step at a time and how I can check it
-> worked. Never ask for private data or take actions for me.
+> Read https://wildbloom.forgesworn.dev/llms.txt and help me set up Wildbloom one step at a time. Ask about my device and storage first. Never ask for private data or take actions for me.
 
 If your assistant cannot open links, give it the [plain-text guide](public/llms.txt).
 Keep files, keys, receipts, signed events, invitations, pairing words,

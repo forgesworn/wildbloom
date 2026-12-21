@@ -319,7 +319,7 @@ async function assertOverviewOffersNoFileService(page) {
   // upload and download control stays in the client view until a visitor
   // explicitly opens it.
   const exposed = await page.evaluate(() => [
-    ...document.querySelectorAll("input, textarea, select:not(#guide-task), button:not([data-demo-node]):not(#play-recovery-film):not(#select-prompt)"),
+    ...document.querySelectorAll("input, textarea, select:not(#guide-task), button:not([data-demo-node]):not(#recover-sample):not(#play-recovery-film):not(#play-practice-film):not(#play-setup-film):not(#film-captions):not(#select-prompt)"),
   ].filter((control) => control.checkVisibility()).map((control) => control.id || control.tagName));
   if (exposed.length !== 0) throw new Error(`Overview exposed client controls: ${exposed.join(", ")}`);
   if (!(await page.locator("#client").isHidden())) throw new Error("Client view was visible on the overview.");
@@ -333,27 +333,39 @@ async function assertMarketingJourney(page, browserName) {
   const prompts = new Set();
   const guide = page.locator('#ai a[href="./llms.txt"]');
   if (await guide.count() !== 1) throw new Error("Missing public guide link.");
-  for (const goal of ["recover", "node", "share", "publish", "build", "keep"]) {
+  const routes = { recover: "#client-retrieve", node: "#desktop-installers", share: "#client-share", publish: "#client-public",
+    build: "#install", keep: "#protocol", start: "#desktop-installers" };
+  for (const [goal, destination] of Object.entries(routes)) {
     await picker.selectOption(goal);
+    if (await page.locator("#guide-next").getAttribute("href") !== destination) throw new Error(`Incorrect destination for ${goal}.`);
     const request = await prompt.textContent();
     if (!request.startsWith("Read https://wildbloom.forgesworn.dev/llms.txt") ||
-        !request.includes("https://github.com/forgesworn/wildbloom") ||
+        (goal !== "start" && !request.includes("https://github.com/forgesworn/wildbloom")) ||
         !request.endsWith("Never ask for private data or take actions for me.")) throw new Error(`Unsafe assistant prompt for ${goal}.`);
     prompts.add(request);
     await page.locator("#select-prompt").focus();
     await page.keyboard.press("Enter");
     if (await page.evaluate(() => window.getSelection()?.toString()) !== request) throw new Error(`Failed to select the ${goal} prompt.`);
   }
-  if (prompts.size !== 6) throw new Error("Assistant prompts lost their task-specific guidance.");
+  if (prompts.size !== 7) throw new Error("Assistant prompts lost their task-specific guidance.");
   const film = page.locator("#recovery-film");
   if (await film.getAttribute("src")) throw new Error("The marketing film was attached before playback consent.");
   if (await page.evaluate(() => performance.getEntriesByType("resource").some((entry) => new URL(entry.name).pathname.endsWith(".mp4")))) throw new Error("The marketing film downloaded before playback consent.");
   await page.locator(".film-transcript summary").click();
   const nodes = page.locator("[data-demo-node]");
   if (await nodes.count() !== 4) throw new Error("Recovery illustration lost its four example nodes.");
+  await page.locator('.hero-actions a[href="#storage"]').click();
+  const sample = page.locator("#recover-sample");
+  const picture = page.locator("#sample-picture");
+  await sample.click();
+  await picture.waitFor({ state: "visible" });
+  await picture.evaluate(img => img.decode());
+  if (!(await page.locator("#demo-result").textContent()).includes("Parts 1 and 3")) throw new Error("Wrong sample parts.");
+  await assertAccessible(page, "Marketing recovered picture");
   // Exercise the real threshold boundary with keyboard input, then return to the initial state.
   await nodes.nth(0).focus();
   await page.keyboard.press("Space");
+  if (!await picture.isHidden() || !await sample.isDisabled()) throw new Error("Stale sample after losing a part.");
   if (!(await page.locator("#demo-result").textContent()).includes("Not enough parts")) throw new Error("Demo claims recovery below its threshold.");
   await nodes.nth(2).click();
   if (!(await page.locator("#demo-result").textContent()).includes("0 parts available")) throw new Error("Demo mishandled total node loss.");
@@ -371,6 +383,11 @@ async function assertMarketingJourney(page, browserName) {
     for (const width of [320, 390, 768]) {
       await page.setViewportSize({ width, height: 850 });
       if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error(`Marketing overflow at ${width}px.`);
+      if (width === 390) {
+        await page.locator("#guide-next").click();
+        const bounds = await page.locator("#desktop-installers .download-link").first().boundingBox();
+        if (!bounds || bounds.y < 0 || bounds.y + bounds.height > 850) throw new Error("Setup link missed the mobile installers.");
+      }
       await assertAccessible(page, `Marketing ${width}px`);
     }
     if (browserName === "system-chromium") {
@@ -386,6 +403,27 @@ async function assertMarketingJourney(page, browserName) {
     }
   }
   await page.locator(".film-transcript summary").click();
+  // Play the reviewed cuts through the real controls. The two scripts share a
+  // single English track, so checking the words also catches stale cues.
+  await page.locator('.nav-links a[href="#film"]').click();
+  for (const [name, seconds, count] of [["practice", 41.67, 12], ["setup", 43.47, 11]]) {
+    await page.locator(`#play-${name}-film`).focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction((name) => {
+      const video = document.getElementById("recovery-film");
+      return video.currentSrc.includes(`/${name}-`) && !video.paused && video.currentTime > 0;
+    }, name, { timeout: 15_000 });
+    const cues = await film.evaluate(video => Array.from(video.textTracks[0].cues, cue => cue.text));
+    if (cues.length !== count || cues.join(" ") !== await page.locator(`#${name}-transcript`).textContent()) {
+      throw new Error(`The ${name} captions and transcript disagree.`);
+    }
+    if (!await film.evaluate((v, t) => v.videoWidth === 1920 && v.videoHeight === 1080 && Math.abs(v.duration - t) < .15, seconds)) {
+      throw new Error(`The ${name} film has unexpected dimensions or duration.`);
+    }
+    if (name === "practice") await page.locator("#film-captions").click();
+    await page.locator('#film-captions[aria-pressed="true"]').waitFor();
+    await page.waitForFunction(() => document.getElementById("recovery-film").textTracks[0].activeCues?.length > 0);
+  }
   // Use actual user activation under the production autoplay policy.
   await page.locator("#play-recovery-film").focus();
   await page.keyboard.press("Enter");
@@ -405,6 +443,9 @@ async function assertMarketingJourney(page, browserName) {
     throw new Error(`Film playback failed: ${JSON.stringify(state)}`, { cause: error });
   }
   if (!(await film.evaluate((video) => video.videoWidth === 1280 && video.videoHeight === 720 && Math.abs(video.duration - 32) < 0.1))) throw new Error("The explainer did not decode at its expected dimensions and duration.");
+  if (!await page.locator("#film-captions").isHidden() || !await film.evaluate(video => video.textTracks[0].mode === "disabled")) {
+    throw new Error("Captions from the previous film carried over into the silent story.");
+  }
   await film.evaluate((video) => { video.currentTime = 20; });
   await page.waitForFunction(() => {
     const film = document.getElementById("recovery-film");
