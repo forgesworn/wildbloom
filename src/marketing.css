@@ -69,8 +69,8 @@ body:has(#overview:not([hidden])) :where(a:hover) { color: #1a4329; }
 .guide-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); align-items: center; gap: 2rem 4rem; }
 #overview .guide-section .section-heading > p:not(.section-kicker) { max-width: 29rem; margin: 1.2rem 0 0; color: var(--muted); }
 .prompt-card { padding: clamp(1rem, 3vw, 2.25rem); border-radius: 1rem; background: #e6ebdc; }
-.prompt-card label { color: var(--ink); margin-bottom: .7rem; font-size: 1rem; }
-.prompt-card select { background: #fffdf6; color: var(--ink); border: 1px solid #577260; min-height: 48px; padding: .6rem; white-space: normal; }
+.guide-section label { display: block; margin-top: 1.5rem; color: var(--ink); margin-bottom: .7rem; font-size: 1rem; }
+.guide-section select { background: #fffdf6; color: var(--ink); border: 1px solid #577260; min-height: 48px; padding: .6rem; white-space: normal; }
 #guide-prompt { margin: 1.3rem 0; user-select: all; -webkit-user-select: all; font-size: 1rem; }
 #guide-prompt::selection { background: #164333; color: #fff; }
 #select-prompt { background: var(--ink); color: #fffdf6; padding: .75rem 1.2rem; min-height: 46px; font-size: .9rem; }
@@ -79,15 +79,19 @@ body:has(#overview:not([hidden])) :where(a:hover) { color: #1a4329; }
 .section-heading { max-width: 45rem; }
 .section-heading > p:last-child { max-width: 39rem; color: var(--muted); margin: 1.4rem 0 0; font-size: 1rem; }
 .storage-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 3.5rem 3rem; align-items: center; }
-.film-section { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto 1fr; gap: 0 3rem; }
+.film-section { display: grid; grid-template-columns: 1fr 1.6fr; grid-template-rows: auto 1fr; gap: 0 3rem; }
 .film-intro h2 { margin-bottom: 1.25rem; }
 .film-intro > p:last-child { max-width: 30rem; color: var(--muted); }
 .film-player { grid-area: 1 / 2 / 3 / 3; margin: 0; }
 .film-player video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #173d2c; }
 .film-player figcaption { margin-top: 0.85rem; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
-#overview .film-play { display: inline-flex; align-items: center; gap: 1.5rem; width: auto; min-height: 48px; margin-top: 1rem; padding: 0.8rem 1.2rem; border: 1px solid var(--moss); border-radius: 8px; color: #fffdf4; background: var(--moss); font: 650 1rem/1.4 ui-sans-serif, system-ui, sans-serif; }
-#overview .film-play:hover { background: #26472f; }
-#overview .film-play[hidden] { display: none; }
+.film-choices { display: grid; gap: .6rem; }
+#overview .film-play, #film-captions { display: flex; align-items: center; gap: .85rem; min-height: 48px; padding: .8rem 1rem; border: 1px solid var(--moss); border-radius: 8px; color: var(--ink); background: transparent; text-align: left; font: 650 1rem/1.4 ui-sans-serif, system-ui, sans-serif; }
+.film-play small { margin-left: auto; font-variant-numeric: tabular-nums; }
+#overview .film-play:hover, #overview .film-play[aria-current], #film-captions:hover, #film-captions[aria-pressed="true"] { color: #fffdf4; background: var(--moss); }
+#film-captions { width: auto; margin-top: .65rem; min-height: 44px; padding: .45rem .85rem; font-size: .9rem; }
+#film-captions[aria-pressed="true"]::before { content: "✓"; }
+#overview .film-transcript h3 { font-size: 1.35rem; margin: 1.25rem 0 .6rem; }
 #film-status:empty { display: none; }
 #film-status { margin-block: 1rem 0; color: var(--muted); }
 .film-transcript { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
@@ -151,8 +155,8 @@ body:has(#overview:not([hidden])) :where(a:hover) { color: #1a4329; }
 .start-grid p { color: var(--muted); font-size: 0.9rem; }
 #overview .start-grid .button-link { margin: auto 0 0.8rem; }
 .start-recover { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.8rem; }
-.download-link { display: flex; justify-content: space-between; gap: 1rem; align-items: center; width: 100%; padding: 0.8rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
-.download-link small { display: block; margin-top: 0.35rem; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
+.download-link { display: flex; justify-content: space-between; gap: 1rem; align-items: center; width: 100%; min-height: 46px; padding: .55rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.download-link small { display: inline-block; margin-left: .4rem; color: var(--muted); font-size: 0.8rem; font-weight: 400; }
 .archipelago-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2rem; padding-top: 2.25rem; }
 #overview .archipelago-banner .section-kicker { margin-bottom: 0.8rem; }
 #overview .archipelago-banner h3 { margin-bottom: 0.5rem; font-size: 1.5rem; }
@@ -271,3 +275,17 @@ body:has(#overview:not([hidden])) .task-strip a:focus-visible { outline-color: #
   .wordmark svg, .task-strip svg { stroke: CanvasText; }
   #guide-prompt::selection { background: Highlight; color: HighlightText; }
 }
+
+/* The sample and setup helper stay separate from the file client. */
+#sample-picture:not([hidden]) { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto .7rem; scroll-margin-top: 5rem; }
+.recovery-demo:has(#sample-picture:not([hidden])) .demo-count { display: none; }
+.demo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin-block: .9rem; }
+.demo-actions a { display: inline-flex; align-items: center; min-height: 44px; font-size: .92rem; font-weight: 600; }
+#recover-sample { width: auto; min-height: 48px; background: var(--ink); color: #fffdf6; padding: .8rem 1.25rem; border-radius: 2rem; }
+#recover-sample:enabled:hover { background: #26472f; }
+#recover-sample[hidden] { display: none; }
+#overview .guide-label { margin: 0; font-weight: 650; }
+#overview .guide-privacy { margin: 1rem 0 0; font-size: .87rem; color: var(--muted); }
+#overview #guide-task { max-width: 100%; }
+#overview .installer-notes { margin: .85rem 0 0; font-size: .82rem; }
+#desktop-installers { scroll-margin-top: 5rem; }

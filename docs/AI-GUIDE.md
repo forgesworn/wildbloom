@@ -13,12 +13,26 @@ first relevant question only. Skip questions they already answered.
 | What they say | First question | Start |
 | --- | --- | --- |
 | “I might have lost my only copy” | Do you still have the original, an open session, a saved receipt, a file event, an event ID or an invitation? | [Preserve what remains](#recover-a-file) |
-| “Can I try it?” | Do you want to see the idea or store a test file? | [Illustration](https://wildbloom.forgesworn.dev/#storage) or [Keep](#keep-a-private-file) |
+| “Can I try it?” | Do you want to see the idea or store a test file? | [Try the sample](https://wildbloom.forgesworn.dev/#storage) or [Keep](#keep-a-private-file) |
 | “I need a backup” | How many independent places can accept your uploads? | [Choose a layout](#choose-a-layout) |
 | “I want to send a photo” | Which device has it and can both people be online? | [Share](#send-to-one-person) |
 | “I want to post a file” | Should anyone be able to discover the record, or only one person receive the file? | [Publish](#publish-a-file) or [Share](#send-to-one-person) |
 | “I need a server” | Do you want storage, Drop or to host the browser website? | [Node](#run-a-node) or [browser build](#build-the-browser-project) |
 | “I have a folder or a Git checkout” | Is this disposable test data? | [Folder trial](#folders-and-repositories) |
+
+## First visit
+
+Choose [Try the sample](https://wildbloom.forgesworn.dev/#storage), then
+**Recover the picture**. Switching places off or on changes which two
+parts the browser uses. The sample picture is encrypted, split and rebuilt
+locally. The places are simulated. No personal file or install is needed.
+
+For real files, open [Help me set up](https://wildbloom.forgesworn.dev/#ai).
+Ask about the device and storage they already have. To use their computer
+as one location, choose **Set up storage on my computer**, then **See desktop
+installers**. Check the platform and signing status before continuing.
+One installation still needs configuration and another independent location.
+**Select prompt** highlights only public text for the person to copy.
 
 ## Keep the conversation private
 
@@ -123,7 +137,7 @@ is included. The following figures use encrypted size, including padding.
 
 | Independent locations | Practical starting point | Space and recovery |
 | --- | --- | --- |
-| None or one | [Local example](https://wildbloom.forgesworn.dev/#storage), then arrange more storage | One server has no redundancy. Never use Publish as a substitute for private Keep. |
+| None or one | [Try the sample](https://wildbloom.forgesworn.dev/#storage), then arrange more storage | One server has no redundancy. Never use Publish as a substitute for private Keep. |
 | Two | Replicated pool with two complete copies | About 2× total, either complete copy suffices |
 | Three | Three copies or a split pool needing two of three | About 3× or 1.5× respectively |
 | Four | Split pool needing two of four | About 2× total, any two different parts suffice |
@@ -137,7 +151,7 @@ destinations add operational work. A layout is a plan until verified.
 Open [Keep](https://wildbloom.forgesworn.dev/#client-keep). Use a small
 disposable file and keep an independent original. A browser source file
 can be up to 256 MiB. The main rehearsal needs four authorised, independent
-locations. With none, the illustration is an immediate useful first step.
+locations. With none, start with the sample.
 
 1. Choose the network profile and **Storage layout**. For the split
    example use **Parts needed to recover** 2 and **Total coded parts** 4.

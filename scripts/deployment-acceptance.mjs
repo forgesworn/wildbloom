@@ -425,8 +425,10 @@ try {
     expect(head.headers["content-length"] === String(file.bytes), `HEAD asset length drifted: ${file.path}`);
   }
 
-  const film = evidence.files.find((file) => file.path.endsWith(".mp4"));
-  expect(film, "The release omitted the explainer film.");
+  const films = evidence.files.filter((file) => file.path.endsWith(".mp4"));
+  expect(films.length === 3 && ["practice", "setup", "wildbloom-a-files-way-home"].every(name =>
+    films.some(file => file.path.startsWith(`assets/${name}-`))), "Unexpected public film selection.");
+  const film = films[0];
   const filmBytes = expectedFiles.get(film.path);
   for (const [range, first, last] of [["bytes=0-1", 0, 1], ["bytes=-32", film.bytes - 32, film.bytes - 1], [`bytes=${film.bytes - 64}-`, film.bytes - 64, film.bytes - 1], [`bytes=8-${film.bytes + 10}`, 8, film.bytes - 1]]) {
     const partial = await exchange(port, { path: `/${film.path}`, headers: { Range: range } });

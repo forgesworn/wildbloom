@@ -108,7 +108,7 @@ for (const [platform, names] of [
   [record.other, otherFiles],
 ]) {
   assert.match(platform.source, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(platform.files).sort(), names.sort());
+  assert.deepEqual(Object.keys(platform.files).sort(), [...names].sort());
   for (const hash of [platform.evidence, ...Object.values(platform.files)]) assert.match(hash, /^[0-9a-f]{64}$/);
 }
 const links = [
@@ -116,12 +116,20 @@ const links = [
   ["Windows and Linux", tags.other, otherVersion, "unsigned"],
 ];
 const markdown = links.map(([os, tag, v, trust]) => `[${os} ${v} preview](${base}${tag}) (${trust})`).join(" and\n");
-const html = links
-  .map(
-    ([os, tag, v, trust]) =>
-      `<a class="download-link" href="${base}${tag}" rel="noreferrer"><span>${os} <small>${v} preview · ${trust}</small></span><span aria-hidden="true">↗</span></a>`
-  )
-  .join("");
+// Use the same reviewed file names as the release check. Keep all packages
+// and their checksums accessible through the two release pages.
+const installers = [
+  ["Mac · Apple silicon", tags.mac, macFiles[0], "signed and notarised"],
+  ["Mac · Intel", tags.mac, macFiles[1], "signed and notarised"],
+  ["Windows · 64-bit", tags.other, otherFiles[2], "unsigned"],
+  ["Ubuntu or Debian · 64-bit", tags.other, otherFiles[1], "unsigned"],
+  ["Fedora · 64-bit", tags.other, otherFiles[0], "unsigned"],
+];
+const downloads = installers.map(([os, tag, name, trust]) =>
+  `<a class="download-link" href="https://github.com/${repo}/releases/download/${tag}/${name}" rel="noreferrer"><span>${os} <small>${trust}</small></span><span aria-hidden="true">↓</span></a>`
+);
+const releases = links.map(([os, tag, v]) => `<a href="${base}${tag}" rel="noreferrer">${os} ${v} preview</a>`);
+const html = [...downloads, `<p class="installer-notes">Release notes and checksums<br />${releases.join(" · ")}</p>`].join("\n");
 const changes = [[recordPath, JSON.stringify(record, null, 2) + "\n"]];
 for (const [file, content] of [
   ["README.md", markdown],

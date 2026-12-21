@@ -49,6 +49,15 @@ describe("public project guidance", () => {
     }
   });
 
+  it("offers a local practice run and one public setup instruction", () => {
+    const start = html.match(/<p id="guide-prompt"[^>]*>([^<]+)<\/p>/u)?.[1];
+    expect(start).toContain("Ask about my device and storage first.");
+    expect(readme).toContain(start);
+    for (const source of [html, guide, readme, overview]) {
+      for (const label of ["Try the sample", "Recover the picture", "Help me set up"]) expect(source).toContain(label);
+    }
+  });
+
   it("keeps preparation and recovery instructions aligned with the browser", () => {
     for (const label of ["Inspect locally", "Sign private receipt", "Upload prepared payload",
       "Verify saved event locally", "Check storage", "Recover now", "Fetch and verify from Blossom",

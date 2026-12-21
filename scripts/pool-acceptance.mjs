@@ -11,6 +11,10 @@ import { assertNoBrowserPersistence, installBrowserPersistenceAudit } from "./br
 import { snapshotSize } from "./snapshot-budget.mjs";
 
 const snapshot = process.argv.includes("--snapshot");
+const film = process.argv[2] === "--film";
+if (film && (process.argv.length !== 5 || !/^http:\/\/127\.0\.0\.1:\d+\/$/.test(process.argv[3]))) {
+  throw new Error("Recording requires the Showreel loopback server and a clip directory.");
+}
 if (snapshot) {
   if (process.argv.length !== 3) throw new Error("Run --snapshot separately from other pool modes.");
   snapshotSize();
@@ -139,14 +143,20 @@ async function pageAt(origin, allowed) {
 }
 try {
   const nodes = [];
-  for (let i = 0; i < (snapshot ? 4 : 6); i++) {
+  for (let i = 0; i < (snapshot || film ? 4 : 6); i++) {
     nodes.push(await launchReady(binary, (nodeOrigin) => ["--no-tor", "--bind", new URL(nodeOrigin).host, "--public-url", nodeOrigin,
       "--allow-pubkey", owner, "--data-dir", join(root, `node-${i}`), "--repair-interval", "0"]));
   }
-  if (snapshot) {
-    const { acceptSnapshot } = await import("./snapshot-acceptance.mjs");
+  if (snapshot || film) {
     const signer = { getPublicKey: async () => owner, signEvent: async template => finalizeEvent(template, secret) };
-    await acceptSnapshot({ root, owner, signer, nodes, stop });
+    if (film) {
+      const { recordJourney } = await import("./marketing-film/record.mjs");
+      await recordJourney({ url: process.argv[3], out: process.argv[4], root, signer, nodes, stop });
+      assert.deepEqual(errors, []);
+    } else {
+      const { acceptSnapshot } = await import("./snapshot-acceptance.mjs");
+      await acceptSnapshot({ root, owner, signer, nodes, stop });
+    }
   } else {
   const { chromium, firefox, webkit } = await import("playwright-core");
   const { default: AxeBuilder } = await import("@axe-core/playwright");
